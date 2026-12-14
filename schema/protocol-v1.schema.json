@@ -1,0 +1,967 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spacetext.app/schemas/integration/protocol-v1.json",
+  "title": "ProtocolEnvelope",
+  "x-wireLimits": {
+    "maxBytes": 65536,
+    "maxDepth": 16
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/PrepareRequest"
+    },
+    {
+      "$ref": "#/$defs/PrepareResponse"
+    },
+    {
+      "$ref": "#/$defs/ApplyRequest"
+    },
+    {
+      "$ref": "#/$defs/ApplyResponse"
+    },
+    {
+      "$ref": "#/$defs/VerifyRequest"
+    },
+    {
+      "$ref": "#/$defs/VerifyResponse"
+    }
+  ],
+  "$defs": {
+    "Identity": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "Version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "ContentHandle": {
+      "type": "object",
+      "properties": {
+        "handle": {
+          "$ref": "#/$defs/Identity"
+        },
+        "digest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "revision": {
+          "$ref": "#/$defs/Version"
+        }
+      },
+      "required": [
+        "handle",
+        "digest",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "Destination": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "purpose": {
+          "type": "string",
+          "enum": [
+            "content",
+            "resource"
+          ]
+        }
+      },
+      "required": [
+        "origin",
+        "purpose"
+      ],
+      "additionalProperties": false
+    },
+    "Plan": {
+      "type": "object",
+      "properties": {
+        "planID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "operationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "snapshot": {
+          "$ref": "#/$defs/ContentHandle"
+        },
+        "accountID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "targetID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "mappingVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "remotePrecondition": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "absent"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "version"
+                },
+                "version": {
+                  "$ref": "#/$defs/Version"
+                }
+              },
+              "required": [
+                "kind",
+                "version"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "resourcePolicy": {
+          "type": "string",
+          "enum": [
+            "none",
+            "approved-handles"
+          ]
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContentHandle"
+          },
+          "maxItems": 32
+        },
+        "destinations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Destination"
+          },
+          "maxItems": 32
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "losses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "planID",
+        "operationID",
+        "integrationID",
+        "packageVersion",
+        "snapshot",
+        "accountID",
+        "targetID",
+        "mappingVersion",
+        "remotePrecondition",
+        "resourcePolicy",
+        "resources",
+        "destinations",
+        "summary",
+        "losses"
+      ],
+      "additionalProperties": false
+    },
+    "PrepareInput": {
+      "type": "object",
+      "properties": {
+        "snapshot": {
+          "$ref": "#/$defs/ContentHandle"
+        },
+        "accountID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "targetID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "mappingVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "remotePrecondition": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "absent"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "version"
+                },
+                "version": {
+                  "$ref": "#/$defs/Version"
+                }
+              },
+              "required": [
+                "kind",
+                "version"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "resourcePolicy": {
+          "type": "string",
+          "enum": [
+            "none",
+            "approved-handles"
+          ]
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContentHandle"
+          },
+          "maxItems": 32
+        },
+        "destinations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Destination"
+          },
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "snapshot",
+        "accountID",
+        "targetID",
+        "mappingVersion",
+        "remotePrecondition",
+        "resourcePolicy",
+        "resources",
+        "destinations"
+      ],
+      "additionalProperties": false
+    },
+    "PrepareResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "no-change"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "blocked"
+            },
+            "code": {
+              "type": "string",
+              "enum": [
+                "unsupported",
+                "conflict",
+                "permission",
+                "invalid-input"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
+          },
+          "required": [
+            "status",
+            "code",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "plan"
+            },
+            "plan": {
+              "$ref": "#/$defs/Plan"
+            }
+          },
+          "required": [
+            "status",
+            "plan"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Reconciliation": {
+      "type": "object",
+      "properties": {
+        "operationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "token": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "operationID",
+        "token"
+      ],
+      "additionalProperties": false
+    },
+    "Receipt": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "confirmed"
+            },
+            "operationID": {
+              "$ref": "#/$defs/Identity"
+            },
+            "remoteID": {
+              "$ref": "#/$defs/Identity"
+            },
+            "writtenVersion": {
+              "$ref": "#/$defs/Version"
+            },
+            "reconciliation": {
+              "$ref": "#/$defs/Reconciliation"
+            }
+          },
+          "required": [
+            "status",
+            "operationID",
+            "remoteID",
+            "writtenVersion",
+            "reconciliation"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "not-written"
+            },
+            "operationID": {
+              "$ref": "#/$defs/Identity"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
+          },
+          "required": [
+            "status",
+            "operationID",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "unknown"
+            },
+            "operationID": {
+              "$ref": "#/$defs/Identity"
+            },
+            "reconciliation": {
+              "$ref": "#/$defs/Reconciliation"
+            }
+          },
+          "required": [
+            "status",
+            "operationID",
+            "reconciliation"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ApplyInput": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "$ref": "#/$defs/Plan"
+        },
+        "reviewGrantID": {
+          "$ref": "#/$defs/Identity"
+        }
+      },
+      "required": [
+        "plan",
+        "reviewGrantID"
+      ],
+      "additionalProperties": false
+    },
+    "VerifyInput": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "$ref": "#/$defs/Plan"
+        },
+        "receipt": {
+          "$ref": "#/$defs/Receipt"
+        },
+        "localSave": {
+          "type": "string",
+          "enum": [
+            "saved",
+            "failed",
+            "not-required"
+          ]
+        }
+      },
+      "required": [
+        "plan",
+        "receipt",
+        "localSave"
+      ],
+      "additionalProperties": false
+    },
+    "VerifyResult": {
+      "type": "object",
+      "properties": {
+        "originalOperation": {
+          "type": "string",
+          "enum": [
+            "confirmed",
+            "not-written",
+            "unknown"
+          ]
+        },
+        "currentTarget": {
+          "type": "string",
+          "enum": [
+            "matches-plan",
+            "changed",
+            "missing",
+            "unknown"
+          ]
+        },
+        "remoteID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "observedVersion": {
+          "$ref": "#/$defs/Version"
+        }
+      },
+      "required": [
+        "originalOperation",
+        "currentTarget"
+      ],
+      "additionalProperties": false
+    },
+    "PrepareRequest": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": "1"
+        },
+        "hostAPIVersion": {
+          "const": "1"
+        },
+        "callID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "runID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "operationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "module": {
+          "type": "string",
+          "enum": [
+            "create",
+            "publish",
+            "sync",
+            "import"
+          ]
+        },
+        "deadlineEpochMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cancellationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "capabilityReferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "phase": {
+          "const": "prepare"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/PrepareInput"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "hostAPIVersion",
+        "callID",
+        "runID",
+        "operationID",
+        "integrationID",
+        "packageVersion",
+        "module",
+        "deadlineEpochMilliseconds",
+        "cancellationID",
+        "capabilityReferences",
+        "phase",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "PrepareResponse": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": "1"
+        },
+        "hostAPIVersion": {
+          "const": "1"
+        },
+        "callID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "runID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "operationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "module": {
+          "type": "string",
+          "enum": [
+            "create",
+            "publish",
+            "sync",
+            "import"
+          ]
+        },
+        "deadlineEpochMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cancellationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "capabilityReferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "phase": {
+          "const": "prepare"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/PrepareResult"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "hostAPIVersion",
+        "callID",
+        "runID",
+        "operationID",
+        "integrationID",
+        "packageVersion",
+        "module",
+        "deadlineEpochMilliseconds",
+        "cancellationID",
+        "capabilityReferences",
+        "phase",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "ApplyRequest": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": "1"
+        },
+        "hostAPIVersion": {
+          "const": "1"
+        },
+        "callID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "runID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "operationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "module": {
+          "type": "string",
+          "enum": [
+            "create",
+            "publish",
+            "sync",
+            "import"
+          ]
+        },
+        "deadlineEpochMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cancellationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "capabilityReferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "phase": {
+          "const": "apply"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/ApplyInput"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "hostAPIVersion",
+        "callID",
+        "runID",
+        "operationID",
+        "integrationID",
+        "packageVersion",
+        "module",
+        "deadlineEpochMilliseconds",
+        "cancellationID",
+        "capabilityReferences",
+        "phase",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "ApplyResponse": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": "1"
+        },
+        "hostAPIVersion": {
+          "const": "1"
+        },
+        "callID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "runID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "operationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "module": {
+          "type": "string",
+          "enum": [
+            "create",
+            "publish",
+            "sync",
+            "import"
+          ]
+        },
+        "deadlineEpochMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cancellationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "capabilityReferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "phase": {
+          "const": "apply"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/Receipt"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "hostAPIVersion",
+        "callID",
+        "runID",
+        "operationID",
+        "integrationID",
+        "packageVersion",
+        "module",
+        "deadlineEpochMilliseconds",
+        "cancellationID",
+        "capabilityReferences",
+        "phase",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "VerifyRequest": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": "1"
+        },
+        "hostAPIVersion": {
+          "const": "1"
+        },
+        "callID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "runID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "operationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "module": {
+          "type": "string",
+          "enum": [
+            "create",
+            "publish",
+            "sync",
+            "import"
+          ]
+        },
+        "deadlineEpochMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cancellationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "capabilityReferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "phase": {
+          "const": "verify"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "payload": {
+          "$ref": "#/$defs/VerifyInput"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "hostAPIVersion",
+        "callID",
+        "runID",
+        "operationID",
+        "integrationID",
+        "packageVersion",
+        "module",
+        "deadlineEpochMilliseconds",
+        "cancellationID",
+        "capabilityReferences",
+        "phase",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "VerifyResponse": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": "1"
+        },
+        "hostAPIVersion": {
+          "const": "1"
+        },
+        "callID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "runID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "operationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "module": {
+          "type": "string",
+          "enum": [
+            "create",
+            "publish",
+            "sync",
+            "import"
+          ]
+        },
+        "deadlineEpochMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cancellationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "capabilityReferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "phase": {
+          "const": "verify"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "payload": {
+          "$ref": "#/$defs/VerifyResult"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "hostAPIVersion",
+        "callID",
+        "runID",
+        "operationID",
+        "integrationID",
+        "packageVersion",
+        "module",
+        "deadlineEpochMilliseconds",
+        "cancellationID",
+        "capabilityReferences",
+        "phase",
+        "direction",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,39 @@
+import type { PrepareRequest, PrepareResult, ApplyRequest, Receipt, VerifyRequest, VerifyResult } from './protocol.generated.js';
+export interface WriteModule<Operations> {
+  prepare(request: Readonly<PrepareRequest>, ops: Operations): Promise<PrepareResult>;
+  apply(request: Readonly<ApplyRequest>, ops: Operations): Promise<Receipt>;
+  verify(request: Readonly<VerifyRequest>, ops: Operations): Promise<VerifyResult>;
+}
+export interface IntegrationDeclaration {
+  id: string;
+  packageVersion: string;
+  mappingVersion: string;
+  hostAPIVersion: '1';
+  contentTypes: readonly string[];
+  authentication: 'none' | 'host-account';
+  networkOrigins: readonly string[];
+}
+export type OperationName = 'create' | 'publish' | 'sync' | 'import';
+export function defineIntegration<Operations>(input: { declaration: IntegrationDeclaration; modules: Partial<Record<OperationName, WriteModule<Operations>>> }) {
+  if (Object.keys(input).some(k => !['declaration','modules'].includes(k))) throw new Error('Unknown definition field');
+  const allowed = ['create', 'publish', 'sync', 'import'] as const;
+  const keys = Object.keys(input.modules);
+  if (!keys.length || keys.some(k => !allowed.includes(k as OperationName))) throw new Error('Implement at least one supported module');
+  const capturedModules: Partial<Record<OperationName, WriteModule<Operations>>> = {};
+  for (const key of keys) {
+    const module = input.modules[key as OperationName];
+    const stages = ['prepare', 'apply', 'verify'] as const;
+    if (!module || ![Object.prototype, null].includes(Object.getPrototypeOf(module)) || Reflect.ownKeys(module).length !== stages.length) throw new Error(`Invalid module: ${key}`);
+    const descriptors = Object.getOwnPropertyDescriptors(module);
+    if (stages.some(stage => !descriptors[stage]?.enumerable || !('value' in descriptors[stage]) || typeof descriptors[stage].value !== 'function')) throw new Error(`Incomplete module: ${key}`);
+    capturedModules[key as OperationName] = Object.freeze({ prepare: descriptors.prepare.value!, apply: descriptors.apply.value!, verify: descriptors.verify.value! });
+  }
+  const declaration = input.declaration;
+  if (Object.keys(declaration).some(k => !['id','packageVersion','mappingVersion','hostAPIVersion','contentTypes','authentication','networkOrigins'].includes(k)) || !declaration.id || !declaration.packageVersion || !declaration.mappingVersion || declaration.hostAPIVersion !== '1' || !['none','host-account'].includes(declaration.authentication) || !declaration.contentTypes.length) throw new Error('Invalid declaration');
+  for (const origin of declaration.networkOrigins) if (origin.length > 2048 || !/^https:\/\/[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::[1-9][0-9]{0,4})?$/.test(origin)) throw new Error('Expected HTTPS origins');
+  return Object.freeze({
+    declaration: Object.freeze({ ...declaration, contentTypes: Object.freeze([...declaration.contentTypes]), networkOrigins: Object.freeze([...declaration.networkOrigins]) }),
+    modules: Object.freeze(capturedModules),
+    capabilities: Object.freeze(keys as OperationName[]),
+  });
+}

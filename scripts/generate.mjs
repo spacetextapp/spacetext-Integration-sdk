@@ -1,0 +1,54 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { compile } from 'json-schema-to-typescript';
+const schema = JSON.parse(await readFile('schema/protocol-v1.schema.json', 'utf8'));
+const check = process.argv.includes('--check');
+async function emit(path, text) {
+  if (check) {
+    if (await readFile(path, 'utf8') !== text) throw new Error(`Stale generated file: ${path}`);
+  } else await writeFile(path, text);
+}
+const allowed = new Set(['$schema','$id','title','x-wireLimits','$defs','$ref','oneOf','type','properties','required','additionalProperties','const','enum','minLength','maxLength','minimum','maximum','items','maxItems']);
+let functions = [], count = 0;
+const cache = new WeakMap();
+function swift(node) {
+  if (cache.has(node)) return cache.get(node);
+  const shape = node.$ref ? ['$ref'] : node.oneOf ? ['oneOf'] : node.const !== undefined ? ['const'] : node.type === 'object' ? ['type','properties','required','additionalProperties'] : node.type === 'array' ? ['type','items','maxItems'] : node.type === 'integer' ? ['type','minimum','maximum'] : node.enum ? ['type','enum'] : ['type','minLength','maxLength'];
+  const permitted = new Set([...shape, ...(node === schema ? ['$schema','$id','title','x-wireLimits','$defs'] : [])]);
+  for (const key of Object.keys(node)) if (!permitted.has(key)) throw new Error(`Unsupported keyword in schema node: ${key}`);
+  for (const key of Object.keys(node)) if (!allowed.has(key)) throw new Error(`Unsupported schema keyword: ${key}`);
+  const name = `check${count++}`, tests = [];
+  cache.set(node, name);
+  if (node.$ref) {
+    const def = schema.$defs[node.$ref.replace('#/$defs/', '')];
+    if (!def) throw new Error(`Unsupported reference: ${node.$ref}`);
+    tests.push(`return ${swift(def)}(value)`);
+  } else if (node.oneOf) {
+    const calls = node.oneOf.map(n => `${swift(n)}(value) ? 1 : 0`);
+    tests.push(`return [${calls.join(', ')}].reduce(0, +) == 1`);
+  } else if (node.type === 'object') {
+    if (node.additionalProperties !== false) throw new Error('Objects must be closed');
+    tests.push('guard let object = value as? [String: Any] else { return false }');
+    tests.push(`guard Set(object.keys).isSubset(of: Set(${JSON.stringify(Object.keys(node.properties))} as [String])) else { return false }`);
+    for (const [key, child] of Object.entries(node.properties)) {
+      const f = swift(child);
+      tests.push(node.required.includes(key) ? `guard let v${tests.length} = object[${JSON.stringify(key)}], ${f}(v${tests.length}) else { return false }` : `if let v = object[${JSON.stringify(key)}], !${f}(v) { return false }`);
+    }
+    tests.push('return true');
+  } else if (node.type === 'array') {
+    tests.push(`guard let items = value as? [Any], items.count <= ${node.maxItems} else { return false }`, `return items.allSatisfy { ${swift(node.items)}($0) }`);
+  } else if (node.type === 'integer') {
+    tests.push(`guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return false }`, `let d = n.doubleValue`, `return d.isFinite && d.rounded() == d && d >= ${node.minimum} && d <= ${node.maximum}`);
+  } else if (node.type === 'string' || node.const !== undefined) {
+    tests.push('guard let text = value as? String else { return false }');
+    if (node.const !== undefined) tests.push(`return text == ${JSON.stringify(node.const)}`);
+    else if (node.enum) tests.push(`return ${JSON.stringify(node.enum)}.contains(text)`);
+    else tests.push(`return text.unicodeScalars.count >= ${node.minLength} && text.unicodeScalars.count <= ${node.maxLength}`);
+  } else throw new Error(`Unsupported schema node: ${JSON.stringify(node)}`);
+  functions.push(`private func ${name}(_ value: Any) -> Bool {\n    ${tests.join('\n    ')}\n}`);
+  return name;
+}
+const root = swift(schema);
+const limits = schema['x-wireLimits'];
+await emit('src/protocol.generated.ts', await compile(schema, 'ProtocolEnvelope', { bannerComment: '', unreachableDefinitions: true, maxItems: 0 }));
+await emit('src/wire-limits.generated.ts', `export const wireLimits = ${JSON.stringify(limits)} as const;\n`);
+await emit('swift/Protocol.generated.swift', `import Foundation\nimport CoreFoundation\n\npublic enum ProtocolValidationError: Error { case invalidEnvelope }\npublic struct ValidatedEnvelope {\n    public let json: [String: Any]\n    public init(data: Data) throws {\n        guard data.count <= ${limits.maxBytes} else { throw ProtocolValidationError.invalidEnvelope }\n        let value = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])\n        func depth(_ value: Any) -> Int {\n            if let o = value as? [String: Any] { return 1 + (o.values.map(depth).max() ?? 0) }\n            if let a = value as? [Any] { return 1 + (a.map(depth).max() ?? 0) }\n            return 0\n        }\n        guard depth(value) <= ${limits.maxDepth}, ${root}(value), let object = value as? [String: Any] else { throw ProtocolValidationError.invalidEnvelope }\n        self.json = object\n    }\n}\n\n${functions.join('\n\n')}\n`);
