@@ -13,8 +13,9 @@ export interface IntegrationDeclaration {
   authentication: 'none' | 'host-account';
   networkOrigins: readonly string[];
 }
+export type AuthorDeclaration = Omit<IntegrationDeclaration, 'packageVersion' | 'hostAPIVersion'> & Partial<Pick<IntegrationDeclaration, 'packageVersion' | 'hostAPIVersion'>>;
 export type OperationName = 'create' | 'publish' | 'sync' | 'import';
-export function defineIntegration<Operations>(input: { declaration: IntegrationDeclaration; modules: Partial<Record<OperationName, WriteModule<Operations>>> }) {
+export function defineIntegration<Operations>(input: { declaration: AuthorDeclaration; modules: Partial<Record<OperationName, WriteModule<Operations>>> }) {
   if (Object.keys(input).some(k => !['declaration','modules'].includes(k))) throw new Error('Unknown definition field');
   const allowed = ['create', 'publish', 'sync', 'import'] as const;
   const keys = Object.keys(input.modules);
@@ -32,7 +33,7 @@ export function defineIntegration<Operations>(input: { declaration: IntegrationD
   if (Object.keys(declaration).some(k => !['id','packageVersion','mappingVersion','hostAPIVersion','contentTypes','authentication','networkOrigins'].includes(k)) || !declaration.id || !declaration.packageVersion || !declaration.mappingVersion || declaration.hostAPIVersion !== '1' || !['none','host-account'].includes(declaration.authentication) || !declaration.contentTypes.length) throw new Error('Invalid declaration');
   for (const origin of declaration.networkOrigins) if (origin.length > 2048 || !/^https:\/\/[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::[1-9][0-9]{0,4})?$/.test(origin)) throw new Error('Expected HTTPS origins');
   return Object.freeze({
-    declaration: Object.freeze({ ...declaration, contentTypes: Object.freeze([...declaration.contentTypes]), networkOrigins: Object.freeze([...declaration.networkOrigins]) }),
+    declaration: Object.freeze({ ...declaration as IntegrationDeclaration, contentTypes: Object.freeze([...declaration.contentTypes]), networkOrigins: Object.freeze([...declaration.networkOrigins]) }),
     modules: Object.freeze(capturedModules),
     capabilities: Object.freeze(keys as OperationName[]),
   });

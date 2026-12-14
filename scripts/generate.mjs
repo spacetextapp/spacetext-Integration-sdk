@@ -1,11 +1,16 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, rename, rm } from 'node:fs/promises';
 import { compile } from 'json-schema-to-typescript';
 const schema = JSON.parse(await readFile('schema/protocol-v1.schema.json', 'utf8'));
 const check = process.argv.includes('--check');
 async function emit(path, text) {
   if (check) {
     if (await readFile(path, 'utf8') !== text) throw new Error(`Stale generated file: ${path}`);
-  } else await writeFile(path, text);
+  } else {
+    if (await readFile(path, 'utf8').catch(error => { if (error.code !== 'ENOENT') throw error; return undefined; }) === text) return;
+    const temporary = `${path}.${process.pid}.tmp`;
+    try { await writeFile(temporary, text, { flag: 'wx' }); await rename(temporary, path); }
+    finally { await rm(temporary, { force: true }); }
+  }
 }
 const allowed = new Set(['$schema','$id','title','x-wireLimits','$defs','$ref','oneOf','type','properties','required','additionalProperties','const','enum','minLength','maxLength','minimum','maximum','items','maxItems']);
 let functions = [], count = 0;

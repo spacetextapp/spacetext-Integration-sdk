@@ -9,4 +9,4 @@ async function check(directory) {
   }
 }
 
-for (const directory of ['scripts', 'examples', 'tests']) await check(directory);
+for (const directory of ['scripts', 'examples', 'tests', 'cli']) await check(directory);

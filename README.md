@@ -43,3 +43,33 @@ Node 开发工具从 `@spacetext/integration-sdk/protocol-node` 导入 `parseEnv
 计划的 `preparedContent` 是必需的固定内容句柄：原文件直传可以复用 `snapshot`，转换内容则先交宿主持久保存后使用另一个句柄。`apply` 读取获准的准备产物，不重新转换或把 planID 当储存索引。`verify` 可返回实际读回的 `remoteSnapshot`；样例为模拟远端内容创建独立读回句柄，测试按该句柄读到实际模拟目标字节，不能用本地源快照伪造远端基线。
 
 意图已经保存但回执丢失时，`verify` 请求可以省略 `receipt`，作者适配器按原 `operationID` 查询实际操作，不制造 reconciliation token，也不重新 apply。有回执时，样例核对原操作身份关联；没有读回快照时明确省略 `remoteSnapshot`。结构校验通过、历史操作成功或当前目标匹配均不证明授权或允许提交双基线；宿主还须校验确切计划、账号、目标、真实可读快照和本地保存等条件。本 SDK 样例使用 mock 平台，不代表真实平台能力或正式执行验收。
+
+## 作者 CLI 与本地 ZIP
+
+预览工具 `space-integration create/check/build/pack` 随 `make pack` 产生的 SDK npm tarball 提供；包仍是 private，没有公开 registry 安装或发布流程。CLI 需要 Node.js 22 以上。维护者用 `make pack` 构建 SDK tgz，作者先在工具目录安装这个实际文件：
+
+```sh
+npm install --ignore-scripts /absolute/path/spacetext-integration-sdk-0.0.0-preview.1.tgz
+./node_modules/.bin/space-integration create my-integration --typescript
+cd my-integration
+npm install --ignore-scripts /absolute/path/spacetext-integration-sdk-0.0.0-preview.1.tgz
+./node_modules/.bin/space-integration check
+./node_modules/.bin/space-integration build
+./node_modules/.bin/space-integration pack
+```
+
+JavaScript 作者将 `--typescript` 换成 `--javascript`。`create` 只创建新目录，不联网、不安装、不执行脚本。已有目录会拒绝。路径须使用真实规范路径，不能经过符号链接；在 macOS 临时目录可先用 `pwd -P` 取得规范路径。`check/build/pack [project]` 默认使用当前目录，不读取作者的 tsconfig，不执行 npm scripts，也不加载或运行作者模块。类型检查和打包通过不表示 Integration 运行成功或获得宿主权限。
+
+模板只实现 publish：未配置平台适配器时，prepare 阻断、apply 明确未写入、verify 保持未知；不会生成 sync/import 空壳。作者替换方法体完成平台逻辑，并保留三个阶段。入口固定为 `src/index.ts` 或 `src/index.js`，只允许其中一个；必须通过真实 SDK 命名导入 `defineIntegration`，然后直接 `export default defineIntegration({ declaration: { ... }, modules: { ... } })`。声明、模块和阶段必须写为内联字面量，阶段使用方法或内联函数；计算键、spread、getter、重复键、变量声明转接和动态元数据会拒绝。函数体静态解析和类型检查，但不会求值。显式 `eval`、`Function(...)`、`new Function(...)` 会静态拒绝；这些诊断不能证明不存在其他动态代码或构造器调用，不能替代宿主沙箱。模块能力只由实际模块键生成。
+
+`package.json` 的 `version` 是包版本唯一来源。展示信息放 `spaceIntegration: { displayName, description, icon? }`，可选图标只能为项目根 `icon.png`。作者声明维护 id、mappingVersion、contentTypes、authentication、networkOrigins；构建器注入 packageVersion 和固定 hostAPIVersion `'1'`。直接调用 SDK 的旧用法仍可显式传两项；运行时仍要求完整版本，省略版本的作者源码须经 CLI 构建后才可执行。CLI 构建会统一使用 package.json 版本。
+
+首版依赖限定 SDK 纯作者入口和 `src/` 内相对 TS/JS 模块，不支持任意 npm 包、Node/native、DOM、动态 import/require、三斜线或 JSDoc import 类型引用、声明文件覆盖或类型抑制指令。源码最多 128 文件、合计 1 MiB；任何符号链接、越界路径、未解析依赖或非常规文件（含 FIFO）都会拒绝；读取使用非阻塞打开与普通文件检查，并在实际读取时强制字节上限，文件检查后增长也不会读超限内容。工具先读取受限源码并验证闭包，再复制到安全临时目录运行固定 strict/noEmit/allowJs/checkJs 类型检查，无 Node/DOM 类型，不读取作者 extends/plugins。第三方平台逻辑应放在 src 内，使用宿主最终提供的受限服务；这不是通用 Node 打包器。
+
+`build` 生成独立的 `dist/integration.js`，入口为 `SpaceIntegration.default` 的 neutral IIFE，以及 `dist/integration.json` 和可选图标；脚本不包含 CLI、Ajv、Node 或压缩工具。构建压缩移除临时路径注释，并以内联方式保留 `@license`、`@preserve`、`/*!` 法律注释；作者负责相对源码及平台适配器的许可合规，SDK 的私有预览不授予公开使用许可。最终 bundle 最大 1 MiB。PNG 结构约束参考 [W3C PNG 第三版](https://www.w3.org/TR/png-3/#5ChunkOrdering)。PNG 仅支持静态图标，解码前逐块验证长度、CRC、唯一首 IHDR、连续 IDAT、调色板/透明度顺序与唯一末 IEND，拒绝重复头和动画；交给图像解码器前，按颜色/位深及非交错扫描线或 Adam7 七个 pass 精确计算解压字节数，使用 Node `inflateSync` 的 `maxOutputLength` 限制并验证实际长度；解码后再次核对尺寸。PNG 必须可解码，尺寸 1..1024 像素、最多 256 KiB。输出目录只能包含这些专属文件，不能复用其他构建目录。
+
+`pack` 重新检查并从本次内存构建生成 `<id>-<version>.spaceintegration.zip`，不信任旧 dist。根目录只含 integration.json、integration.js 和可选 icon.png，固定顺序、时间与普通文件权限，不带源码、依赖、hooks 或安装脚本。metadata 正本为 `schema/package-v1.schema.json`；packageFormatVersion 为 1、entryPoint 为 integration.js，files 保存脚本和图标的实际字节数与 SHA256，JSON 不自摘要。摘要验证内容一致性，不证明发布者身份、授权或行为安全。
+
+build 和 pack 都先完整生成新结果再替换自身产物；检查失败会保留旧 dist/ZIP。项目 `.space-integration.lock` 防止同时修改产物，冲突立即失败；进程异常退出时先确认 owner 已结束，再处理残留锁。SDK 维护命令仍使用独立 `.build/artifacts.lock`。
+
+维护者可运行 `make author-create PROJECT=/absolute/new/project LANGUAGE=--javascript`，以及 `make author-check/author-build/author-pack PROJECT=/absolute/project`。`make author-pack` 是作者 ZIP；`make pack` 是 SDK tgz。`make author-test` 在 SDK 统一锁内构建并在仓库外仅安装生产依赖，验证 TS/JS 全链路、标准 ZIP 字节、严格反例及顶层副作用不执行。CLI 不发布、不自动安装或启动 Space Text；手动安装仍须由宿主独立检查包、声明和真实模块。

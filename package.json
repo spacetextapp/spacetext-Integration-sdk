@@ -22,7 +22,9 @@
     "swift",
     "README.md",
     "examples",
-    "Package.swift"
+    "Package.swift",
+    "cli",
+    "templates"
   ],
   "scripts": {
     "dev": "node scripts/artifact-command.mjs dev",
@@ -37,12 +39,19 @@
     "swift-check": "node scripts/artifact-command.mjs swift-check"
   },
   "dependencies": {
-    "ajv": "8.20.0"
+    "@babel/parser": "7.29.19",
+    "ajv": "8.20.0",
+    "buffer-crc32": "1.0.0",
+    "esbuild": "0.28.2",
+    "pngjs": "7.0.0",
+    "typescript": "7.0.2",
+    "yazl": "3.3.1"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
-    "esbuild": "0.28.2",
-    "json-schema-to-typescript": "16.0.0",
-    "typescript": "7.0.2"
+    "json-schema-to-typescript": "16.0.0"
+  },
+  "bin": {
+    "space-integration": "./cli/index.mjs"
   }
 }
