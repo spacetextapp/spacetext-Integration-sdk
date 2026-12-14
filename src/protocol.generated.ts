@@ -136,6 +136,7 @@ export interface Plan {
    * @maxItems 32
    */
   losses: string[];
+  preparedContent: ContentHandle;
 }
 export interface ApplyRequest {
   protocolVersion: "1";
@@ -204,7 +205,7 @@ export interface VerifyRequest {
 }
 export interface VerifyInput {
   plan: Plan;
-  receipt: Receipt;
+  receipt?: Receipt;
   localSave: "saved" | "failed" | "not-required";
 }
 export interface VerifyResponse {
@@ -231,4 +232,5 @@ export interface VerifyResult {
   currentTarget: "matches-plan" | "changed" | "missing" | "unknown";
   remoteID?: Identity;
   observedVersion?: Version;
+  remoteSnapshot?: ContentHandle;
 }

@@ -16,23 +16,25 @@ export const integration = defineIntegration({
         if (input.remotePrecondition.kind === 'absent' && current) return { status: 'blocked', code: 'conflict', reason: 'Target exists' };
         return { status: 'plan', plan: {
           ...input, planID: `${request.operationID}:plan`, operationID: request.operationID,
-          integrationID: request.integrationID, packageVersion: request.packageVersion,
+          integrationID: request.integrationID, packageVersion: request.packageVersion, preparedContent: input.snapshot,
           summary: 'Write the fixed snapshot to the selected target', losses: [],
         } };
       },
       async apply(request, ops) {
         const plan = request.payload.plan;
         return ops.conditionalWrite({ operationID: request.operationID, targetID: plan.targetID,
-          content: await ops.readContent(plan.snapshot.handle), precondition: plan.remotePrecondition });
+          content: await ops.readContent(plan.preparedContent.handle), precondition: plan.remotePrecondition });
       },
       async verify(request, ops) {
         const { plan, receipt } = request.payload;
-        const original = 'reconciliation' in receipt ? await ops.reconcile(request.operationID, receipt.reconciliation.token) : receipt;
+        if (plan.operationID !== request.operationID || (receipt && receipt.operationID !== request.operationID) || (receipt && 'reconciliation' in receipt && receipt.reconciliation.operationID !== request.operationID)) throw new Error('Operation identity mismatch');
+        const original = !receipt ? await ops.lookupOperation(request.operationID) : 'reconciliation' in receipt ? await ops.reconcile(request.operationID, receipt.reconciliation.token) : receipt;
+        if (original && original.operationID !== request.operationID) throw new Error('Reconciled operation identity mismatch');
         const current = await ops.readTarget(plan.targetID);
         return {
-          originalOperation: original.status,
-          currentTarget: !current ? 'missing' : current.digest === plan.snapshot.digest ? 'matches-plan' : 'changed',
-          ...(current ? { remoteID: plan.targetID, observedVersion: current.version } : {}),
+          originalOperation: original?.status ?? 'unknown',
+          currentTarget: !current ? 'missing' : current.digest === plan.preparedContent.digest ? 'matches-plan' : 'changed',
+          ...(current ? { remoteID: plan.targetID, observedVersion: current.version, ...(current.snapshot ? { remoteSnapshot: current.snapshot } : {}) } : {}),
         };
       },
     },

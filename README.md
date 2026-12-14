@@ -39,3 +39,7 @@ Node 开发工具从 `@spacetext/integration-sdk/protocol-node` 导入 `parseEnv
 `authentication: 'none'` 的接入不提供账号 provider，也不出现账号步骤；请求和计划省略 `accountID`，不制造匿名或占位账号。已连接账号场景保留真实账号引用；字段存在时仍必须是非空字符串。宿主后续按认证声明核对账号缺省与绑定，不能以字段可选为由绕过已连接账号的身份保护。
 
 `make swift-check` 在同一产物锁内用 `.build/swiftpm` 实际构建 Swift package；随后只复制 `Package.swift` 与 `swift/` 到仓库外临时 SDK（无 node_modules、package.json 或生成器），由另一份 Swift package 通过本地 path 依赖真正 `import IntegrationProtocol`，逐项核对 `fixtures/contract.json` 全部合法与非法输入。Swift 子进程只接收固定 PATH 和临时 HOME。消费者源码位于 `tests/swift-consumer/`，结构化报告在 `.build/swift-consumer-report.json`；独立消费者 scratch 与临时副本随后清理。该检查也纳入 `release-check`。维护检查由 Node 协调，但实际 Swift package 及宿主构建不运行 Node。
+
+计划的 `preparedContent` 是必需的固定内容句柄：原文件直传可以复用 `snapshot`，转换内容则先交宿主持久保存后使用另一个句柄。`apply` 读取获准的准备产物，不重新转换或把 planID 当储存索引。`verify` 可返回实际读回的 `remoteSnapshot`；样例为模拟远端内容创建独立读回句柄，测试按该句柄读到实际模拟目标字节，不能用本地源快照伪造远端基线。
+
+意图已经保存但回执丢失时，`verify` 请求可以省略 `receipt`，作者适配器按原 `operationID` 查询实际操作，不制造 reconciliation token，也不重新 apply。有回执时，样例核对原操作身份关联；没有读回快照时明确省略 `remoteSnapshot`。结构校验通过、历史操作成功或当前目标匹配均不证明授权或允许提交双基线；宿主还须校验确切计划、账号、目标、真实可读快照和本地保存等条件。本 SDK 样例使用 mock 平台，不代表真实平台能力或正式执行验收。
