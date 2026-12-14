@@ -56,7 +56,7 @@ export interface PrepareRequest {
 }
 export interface PrepareInput {
   snapshot: ContentHandle;
-  accountID: Identity;
+  accountID?: Identity;
   targetID: Identity;
   mappingVersion: Version;
   remotePrecondition:
@@ -111,7 +111,7 @@ export interface Plan {
   integrationID: Identity;
   packageVersion: Version;
   snapshot: ContentHandle;
-  accountID: Identity;
+  accountID?: Identity;
   targetID: Identity;
   mappingVersion: Version;
   remotePrecondition:

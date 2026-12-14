@@ -5,6 +5,7 @@ import { parseEnvelope } from '../dist/protocol-node.js';
 import { integration } from '../examples/single-target.mjs';
 const cases = JSON.parse(await readFile('fixtures/contract.json','utf8'));
 const request = parseEnvelope(cases[0].json);
+delete request.payload.accountID;
 const { publish } = integration.modules;
 function response(request, payload) { return parseEnvelope(JSON.stringify({ ...request, direction: 'response', payload })); }
 test('one-way fixed snapshot, unknown write, reconciliation and later editing', async () => {
@@ -27,6 +28,7 @@ test('one-way fixed snapshot, unknown write, reconciliation and later editing', 
   };
   const prepared = response(request, await publish.prepare(request, ops)).payload;
   assert.equal(prepared.status, 'plan');
+  assert.equal('accountID' in prepared.plan, false);
   assert.equal(writes, 0);
   const applyRequest = parseEnvelope(JSON.stringify({ ...request, phase: 'apply', payload: { plan: prepared.plan, reviewGrantID: 'grant' } }));
   const receipt = response(applyRequest, await publish.apply(applyRequest, ops)).payload;

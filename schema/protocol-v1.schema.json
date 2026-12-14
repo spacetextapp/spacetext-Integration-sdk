@@ -182,7 +182,6 @@
         "integrationID",
         "packageVersion",
         "snapshot",
-        "accountID",
         "targetID",
         "mappingVersion",
         "remotePrecondition",
@@ -265,7 +264,6 @@
       },
       "required": [
         "snapshot",
-        "accountID",
         "targetID",
         "mappingVersion",
         "remotePrecondition",

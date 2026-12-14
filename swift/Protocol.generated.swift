@@ -207,7 +207,7 @@ private func check20(_ value: Any) -> Bool {
     guard let object = value as? [String: Any] else { return false }
     guard Set(object.keys).isSubset(of: Set(["snapshot","accountID","targetID","mappingVersion","remotePrecondition","resourcePolicy","resources","destinations"] as [String])) else { return false }
     guard let v2 = object["snapshot"], check21(v2) else { return false }
-    guard let v3 = object["accountID"], check26(v3) else { return false }
+    if let v = object["accountID"], !check26(v) { return false }
     guard let v4 = object["targetID"], check27(v4) else { return false }
     guard let v5 = object["mappingVersion"], check28(v5) else { return false }
     guard let v6 = object["remotePrecondition"], check29(v6) else { return false }
@@ -467,7 +467,7 @@ private func check71(_ value: Any) -> Bool {
     guard let v4 = object["integrationID"], check74(v4) else { return false }
     guard let v5 = object["packageVersion"], check75(v5) else { return false }
     guard let v6 = object["snapshot"], check76(v6) else { return false }
-    guard let v7 = object["accountID"], check77(v7) else { return false }
+    if let v = object["accountID"], !check77(v) { return false }
     guard let v8 = object["targetID"], check78(v8) else { return false }
     guard let v9 = object["mappingVersion"], check79(v9) else { return false }
     guard let v10 = object["remotePrecondition"], check80(v10) else { return false }

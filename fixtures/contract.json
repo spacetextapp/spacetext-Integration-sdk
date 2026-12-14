@@ -1,6 +1,6 @@
 [
   {
-    "name": "prepare-request-large-string-id",
+    "name": "connected-prepare-request-large-string-id",
     "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"callID\":\"call-1\",\"runID\":\"run-1\",\"operationID\":\"9007199254740993123456789\",\"integrationID\":\"example.platform\",\"packageVersion\":\"0.0.0-preview.1\",\"module\":\"publish\",\"deadlineEpochMilliseconds\":9007199254740991,\"cancellationID\":\"cancel-1\",\"capabilityReferences\":[\"content-1\",\"network-1\"],\"phase\":\"prepare\",\"direction\":\"request\",\"payload\":{\"snapshot\":{\"handle\":\"snapshot-1\",\"digest\":\"sha256:abc\",\"revision\":\"1\"},\"accountID\":\"account-1\",\"targetID\":\"target-1\",\"mappingVersion\":\"1\",\"remotePrecondition\":{\"kind\":\"version\",\"version\":\"v1\"},\"resourcePolicy\":\"none\",\"resources\":[],\"destinations\":[{\"origin\":\"https://example.test\",\"purpose\":\"content\"}]}}",
     "valid": true
   },
@@ -172,6 +172,46 @@
   {
     "name": "lone-surrogate-key",
     "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"callID\":\"call-1\",\"runID\":\"run-1\",\"operationID\":\"9007199254740993123456789\",\"integrationID\":\"example.platform\",\"packageVersion\":\"0.0.0-preview.1\",\"module\":\"publish\",\"deadlineEpochMilliseconds\":9007199254740991,\"cancellationID\":\"cancel-1\",\"capabilityReferences\":[\"content-1\",\"network-1\"],\"phase\":\"prepare\",\"direction\":\"request\",\"payload\":{\"snapshot\":{\"handle\":\"snapshot-1\",\"digest\":\"sha256:abc\",\"revision\":\"1\"},\"accountID\":\"account-1\",\"targetID\":\"target-1\",\"mappingVersion\":\"1\",\"remotePrecondition\":{\"kind\":\"version\",\"version\":\"v1\"},\"resourcePolicy\":\"none\",\"resources\":[],\"destinations\":[{\"origin\":\"https://example.test\",\"purpose\":\"content\"}]},\"\\ud800\":\"bad\"}",
+    "valid": false
+  },
+  {
+    "name": "no-account-prepare-request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"callID\":\"call-1\",\"runID\":\"run-1\",\"operationID\":\"9007199254740993123456789\",\"integrationID\":\"example.platform\",\"packageVersion\":\"0.0.0-preview.1\",\"module\":\"publish\",\"deadlineEpochMilliseconds\":9007199254740991,\"cancellationID\":\"cancel-1\",\"capabilityReferences\":[\"content-1\",\"network-1\"],\"phase\":\"prepare\",\"direction\":\"request\",\"payload\":{\"snapshot\":{\"handle\":\"snapshot-1\",\"digest\":\"sha256:abc\",\"revision\":\"1\"},\"targetID\":\"target-1\",\"mappingVersion\":\"1\",\"remotePrecondition\":{\"kind\":\"version\",\"version\":\"v1\"},\"resourcePolicy\":\"none\",\"resources\":[],\"destinations\":[{\"origin\":\"https://example.test\",\"purpose\":\"content\"}]}}",
+    "valid": true
+  },
+  {
+    "name": "no-account-plan-response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"callID\":\"call-1\",\"runID\":\"run-1\",\"operationID\":\"9007199254740993123456789\",\"integrationID\":\"example.platform\",\"packageVersion\":\"0.0.0-preview.1\",\"module\":\"publish\",\"deadlineEpochMilliseconds\":9007199254740991,\"cancellationID\":\"cancel-1\",\"capabilityReferences\":[\"content-1\",\"network-1\"],\"phase\":\"prepare\",\"direction\":\"response\",\"payload\":{\"status\":\"plan\",\"plan\":{\"planID\":\"plan-1\",\"operationID\":\"9007199254740993123456789\",\"integrationID\":\"example.platform\",\"packageVersion\":\"0.0.0-preview.1\",\"snapshot\":{\"handle\":\"snapshot-1\",\"digest\":\"sha256:abc\",\"revision\":\"1\"},\"targetID\":\"target-1\",\"mappingVersion\":\"1\",\"remotePrecondition\":{\"kind\":\"version\",\"version\":\"v1\"},\"resourcePolicy\":\"none\",\"resources\":[],\"destinations\":[{\"origin\":\"https://example.test\",\"purpose\":\"content\"}],\"summary\":\"更新目标\",\"losses\":[]}}}",
+    "valid": true
+  },
+  {
+    "name": "prepare-empty-account",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"callID\":\"call-1\",\"runID\":\"run-1\",\"operationID\":\"9007199254740993123456789\",\"integrationID\":\"example.platform\",\"packageVersion\":\"0.0.0-preview.1\",\"module\":\"publish\",\"deadlineEpochMilliseconds\":9007199254740991,\"cancellationID\":\"cancel-1\",\"capabilityReferences\":[\"content-1\",\"network-1\"],\"phase\":\"prepare\",\"direction\":\"request\",\"payload\":{\"snapshot\":{\"handle\":\"snapshot-1\",\"digest\":\"sha256:abc\",\"revision\":\"1\"},\"targetID\":\"target-1\",\"mappingVersion\":\"1\",\"remotePrecondition\":{\"kind\":\"version\",\"version\":\"v1\"},\"resourcePolicy\":\"none\",\"resources\":[],\"destinations\":[{\"origin\":\"https://example.test\",\"purpose\":\"content\"}],\"accountID\":\"\"}}",
+    "valid": false
+  },
+  {
+    "name": "prepare-numeric-account",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"callID\":\"call-1\",\"runID\":\"run-1\",\"operationID\":\"9007199254740993123456789\",\"integrationID\":\"example.platform\",\"packageVersion\":\"0.0.0-preview.1\",\"module\":\"publish\",\"deadlineEpochMilliseconds\":9007199254740991,\"cancellationID\":\"cancel-1\",\"capabilityReferences\":[\"content-1\",\"network-1\"],\"phase\":\"prepare\",\"direction\":\"request\",\"payload\":{\"snapshot\":{\"handle\":\"snapshot-1\",\"digest\":\"sha256:abc\",\"revision\":\"1\"},\"targetID\":\"target-1\",\"mappingVersion\":\"1\",\"remotePrecondition\":{\"kind\":\"version\",\"version\":\"v1\"},\"resourcePolicy\":\"none\",\"resources\":[],\"destinations\":[{\"origin\":\"https://example.test\",\"purpose\":\"content\"}],\"accountID\":42}}",
+    "valid": false
+  },
+  {
+    "name": "prepare-null-account",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"callID\":\"call-1\",\"runID\":\"run-1\",\"operationID\":\"9007199254740993123456789\",\"integrationID\":\"example.platform\",\"packageVersion\":\"0.0.0-preview.1\",\"module\":\"publish\",\"deadlineEpochMilliseconds\":9007199254740991,\"cancellationID\":\"cancel-1\",\"capabilityReferences\":[\"content-1\",\"network-1\"],\"phase\":\"prepare\",\"direction\":\"request\",\"payload\":{\"snapshot\":{\"handle\":\"snapshot-1\",\"digest\":\"sha256:abc\",\"revision\":\"1\"},\"targetID\":\"target-1\",\"mappingVersion\":\"1\",\"remotePrecondition\":{\"kind\":\"version\",\"version\":\"v1\"},\"resourcePolicy\":\"none\",\"resources\":[],\"destinations\":[{\"origin\":\"https://example.test\",\"purpose\":\"content\"}],\"accountID\":null}}",
+    "valid": false
+  },
+  {
+    "name": "plan-empty-account",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"callID\":\"call-1\",\"runID\":\"run-1\",\"operationID\":\"9007199254740993123456789\",\"integrationID\":\"example.platform\",\"packageVersion\":\"0.0.0-preview.1\",\"module\":\"publish\",\"deadlineEpochMilliseconds\":9007199254740991,\"cancellationID\":\"cancel-1\",\"capabilityReferences\":[\"content-1\",\"network-1\"],\"phase\":\"prepare\",\"direction\":\"response\",\"payload\":{\"status\":\"plan\",\"plan\":{\"planID\":\"plan-1\",\"operationID\":\"9007199254740993123456789\",\"integrationID\":\"example.platform\",\"packageVersion\":\"0.0.0-preview.1\",\"snapshot\":{\"handle\":\"snapshot-1\",\"digest\":\"sha256:abc\",\"revision\":\"1\"},\"targetID\":\"target-1\",\"mappingVersion\":\"1\",\"remotePrecondition\":{\"kind\":\"version\",\"version\":\"v1\"},\"resourcePolicy\":\"none\",\"resources\":[],\"destinations\":[{\"origin\":\"https://example.test\",\"purpose\":\"content\"}],\"summary\":\"更新目标\",\"losses\":[],\"accountID\":\"\"}}}",
+    "valid": false
+  },
+  {
+    "name": "plan-numeric-account",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"callID\":\"call-1\",\"runID\":\"run-1\",\"operationID\":\"9007199254740993123456789\",\"integrationID\":\"example.platform\",\"packageVersion\":\"0.0.0-preview.1\",\"module\":\"publish\",\"deadlineEpochMilliseconds\":9007199254740991,\"cancellationID\":\"cancel-1\",\"capabilityReferences\":[\"content-1\",\"network-1\"],\"phase\":\"prepare\",\"direction\":\"response\",\"payload\":{\"status\":\"plan\",\"plan\":{\"planID\":\"plan-1\",\"operationID\":\"9007199254740993123456789\",\"integrationID\":\"example.platform\",\"packageVersion\":\"0.0.0-preview.1\",\"snapshot\":{\"handle\":\"snapshot-1\",\"digest\":\"sha256:abc\",\"revision\":\"1\"},\"targetID\":\"target-1\",\"mappingVersion\":\"1\",\"remotePrecondition\":{\"kind\":\"version\",\"version\":\"v1\"},\"resourcePolicy\":\"none\",\"resources\":[],\"destinations\":[{\"origin\":\"https://example.test\",\"purpose\":\"content\"}],\"summary\":\"更新目标\",\"losses\":[],\"accountID\":42}}}",
+    "valid": false
+  },
+  {
+    "name": "plan-null-account",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"callID\":\"call-1\",\"runID\":\"run-1\",\"operationID\":\"9007199254740993123456789\",\"integrationID\":\"example.platform\",\"packageVersion\":\"0.0.0-preview.1\",\"module\":\"publish\",\"deadlineEpochMilliseconds\":9007199254740991,\"cancellationID\":\"cancel-1\",\"capabilityReferences\":[\"content-1\",\"network-1\"],\"phase\":\"prepare\",\"direction\":\"response\",\"payload\":{\"status\":\"plan\",\"plan\":{\"planID\":\"plan-1\",\"operationID\":\"9007199254740993123456789\",\"integrationID\":\"example.platform\",\"packageVersion\":\"0.0.0-preview.1\",\"snapshot\":{\"handle\":\"snapshot-1\",\"digest\":\"sha256:abc\",\"revision\":\"1\"},\"targetID\":\"target-1\",\"mappingVersion\":\"1\",\"remotePrecondition\":{\"kind\":\"version\",\"version\":\"v1\"},\"resourcePolicy\":\"none\",\"resources\":[],\"destinations\":[{\"origin\":\"https://example.test\",\"purpose\":\"content\"}],\"summary\":\"更新目标\",\"losses\":[],\"accountID\":null}}}",
     "valid": false
   }
 ]

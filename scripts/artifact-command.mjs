@@ -1,7 +1,7 @@
 import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 const operation = process.argv[2];
-if (!['dev','build','pack','consumer-check','release-check','test-runtime','install'].includes(operation)) throw new Error('Unsupported artifact operation');
+if (!['dev','build','pack','consumer-check','release-check','test-runtime','install','swift-check'].includes(operation)) throw new Error('Unsupported artifact operation');
 if (process.platform === 'win32') throw new Error('Artifact checks require Unix process groups');
 await mkdir('.build',{ recursive: true });
 const lock = '.build/artifacts.lock';
@@ -69,13 +69,17 @@ async function build() {
 try {
   await writeFile(`${lock}/owner.json`,JSON.stringify({ pid: process.pid, operation }));
   if (operation === 'dev') await run(process.execPath,['node_modules/typescript/bin/tsc','--watch']);
+  else if (operation === 'swift-check') await run(process.execPath,['scripts/swift-check.mjs']);
   else if (operation === 'install') await run('npm',['ci','--ignore-scripts']);
   else {
     if (operation === 'release-check') await run('npm',['run','lint']);
     await build();
     if (operation === 'pack') await run('npm',['pack','--ignore-scripts']);
     if (operation === 'consumer-check' || operation === 'release-check') await run(process.execPath,['scripts/consumer-check.mjs']);
-    if (operation === 'release-check') await run('npm',['test']);
+    if (operation === 'release-check') {
+      await run('npm',['test']);
+      await run(process.execPath,['scripts/swift-check.mjs']);
+    }
     if (operation === 'test-runtime') await run(process.execPath,['scripts/test-runtime.mjs']);
   }
   if (interrupted) throw new Error(`Interrupted: ${interrupted}`);

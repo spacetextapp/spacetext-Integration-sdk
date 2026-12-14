@@ -2,7 +2,7 @@
 
 本包是 Space Text Integration 的私有协议试验，尚未发布，不附带公开使用许可证。`private: true`，`make release` 始终失败。不要将这些候选接口视为稳定的公开 API。
 
-需要 Node.js 22 以上、npm 和 Swift 6；包可独立放在任意目录，完全不读取父仓库源码。使用 `make install` 安装锁定依赖后使用 `make help`、`make dev`、`make lint`、`make build`、`make test`、`make pack` 和 `make release-check`。`pack` 构建本地产物；`release-check` 检查代码、生成物、双端契约和真实包消费者，不发布。没有安装生命周期脚本，也不在安装时加载 Integration 模块。
+Integration 作者只需 TS/JS 工具链；SDK 维护与完整验证需要 Node.js 22 以上、npm 和 Swift 6。Swift 宿主直接消费固定源码，无需 Node、npm 或生成器；包可独立放在任意目录，完全不读取父仓库源码。使用 `make install` 安装锁定依赖后使用 `make help`、`make dev`、`make lint`、`make build`、`make test`、`make pack` 和 `make release-check`。`pack` 构建本地产物；`release-check` 检查代码、生成物、双端契约和真实包消费者，不发布。没有安装生命周期脚本，也不在安装时加载 Integration 模块。
 
 ## 单一协议正本
 
@@ -10,7 +10,7 @@
 
 `make build` 从正本生成 TypeScript 类型、字节限制和 Swift 逐字段校验器。Swift 的 `ValidatedEnvelope(data:)` 在 JSON 解码后进行严格运行校验，只暴露已经校验的 JSON；没有第二套手写 Codable 模型。生成器仅支持当前正本使用的子集，遇未知约束立即失败，不能静默忽略。生成物纳入版本控制，`make lint` 检查漂移、TypeScript 类型与 JavaScript 语法。
 
-Node 开发工具从 `@spacetext/integration-sdk/protocol-node` 导入 `parseEnvelope(json)`；返回阶段判别联合。跨边界必须先校验，TS 类型声明不能替代运行检查。Swift 消费者将 `swift/Protocol.generated.swift` 加入自身编译；不需要 JSON Schema 运行时依赖。
+Node 开发工具从 `@spacetext/integration-sdk/protocol-node` 导入 `parseEnvelope(json)`；返回阶段判别联合。跨边界必须先校验，TS 类型声明不能替代运行检查。Swift 消费者通过包的 `IntegrationProtocol` library product 导入 `IntegrationProtocol` 并调用 `ValidatedEnvelope(data:)`；Swift tools 6，最低部署声明为 macOS 13。不需要复制生成源码或引入 JSON Schema 运行时依赖。
 
 ## 一种作者入口
 
@@ -18,7 +18,7 @@ Node 开发工具从 `@spacetext/integration-sdk/protocol-node` 导入 `parseEnv
 
 作者入口只依赖纯 JavaScript，不导入 Ajv、Node、Buffer、URL 或 JSON 模块。平台操作参数是作者自定义的泛型接口；样例注入读取目标、条件写入与核对的模拟平台适配器，不是宿主承诺的通用 CAS 服务。正式宿主将来提供受限服务，平台条件写入语义仍由适配器负责。样例先预检固定快照，返回无变化、阻断或计划，再应用获准计划，最后分别报告原操作结果和目标当前状态。远端后来变化时，历史成功仍保留，当前状态标为变化，不重发原写入。
 
-计划固定快照、账号/目标、Integration/包版本、映射版本、远端前置版本、素材策略、素材句柄和实际去向；回执区分 `confirmed`、`not-written`、`unknown`。本包检查结构；宿主后续执行层负责核对身份关联、计划摘要与授权一致性、截止/取消、资源权限、网络限制、幂等和持久化。仅凭 `reviewGrantID` 字符串或通过 schema 不能证明授权，也不能推进成功基线。
+计划固定快照、可选账号与目标、Integration/包版本、映射版本、远端前置版本、素材策略、素材句柄和实际去向；回执区分 `confirmed`、`not-written`、`unknown`。本包检查结构；宿主后续执行层负责核对身份关联、计划摘要与授权一致性、截止/取消、资源权限、网络限制、幂等和持久化。仅凭 `reviewGrantID` 字符串或通过 schema 不能证明授权，也不能推进成功基线。
 
 本切片不提供 UI、导航、任意路径读取、原始凭据、安装脚本、HTTP 代理、正式隔离 runtime 或宿主接线。四种模块共享阶段契约；各操作的产品语义仍由宿主约束，不从一个读取方法推导双向同步。没有真实网络或用户数据写入。
 
@@ -35,3 +35,7 @@ Node 开发工具从 `@spacetext/integration-sdk/protocol-node` 导入 `parseEnv
 `make dev`、`install`、`build`、`pack`、`consumer-check`、`release-check`、`test-runtime` 共用 `.build/artifacts.lock`，覆盖完整操作；内部步骤串行，不递归获取锁。`install` 执行 `npm ci --ignore-scripts`。锁冲突明确失败并保留他人锁；watch 在退出前一直持锁。仅支持 Unix/macOS 开发验证；每个子命令创建独立进程组，SIGINT/SIGTERM 转发给整个组，有限宽限期后 SIGKILL，并确认该组已退出才释放自身锁。无法确认退出时保留锁而不是放行其他写入。`make lock-check` 实测 watch 互斥、失败和信号释放，以及真实 npm→shell→持续写入子孙进程在 SIGTERM/SIGINT 后全部停止且释放锁后不再写入，将结果写入 `.build/artifact-lock-report.json`。进程异常被强制终止时先确认 owner 进程已经退出，再人工处理残留锁。
 
 执行外部 runtime CLI 时只传 `PATH=/usr/bin:/bin`，不继承 HOME、令牌或调用者的其他环境变量。失败路径也写证据，因此用独立临时目录的失败 CLI 与非敏感假标记测试环境隔离；负例不会覆盖真实 runtime 报告。
+
+`authentication: 'none'` 的接入不提供账号 provider，也不出现账号步骤；请求和计划省略 `accountID`，不制造匿名或占位账号。已连接账号场景保留真实账号引用；字段存在时仍必须是非空字符串。宿主后续按认证声明核对账号缺省与绑定，不能以字段可选为由绕过已连接账号的身份保护。
+
+`make swift-check` 在同一产物锁内用 `.build/swiftpm` 实际构建 Swift package；随后只复制 `Package.swift` 与 `swift/` 到仓库外临时 SDK（无 node_modules、package.json 或生成器），由另一份 Swift package 通过本地 path 依赖真正 `import IntegrationProtocol`，逐项核对 `fixtures/contract.json` 全部合法与非法输入。Swift 子进程只接收固定 PATH 和临时 HOME。消费者源码位于 `tests/swift-consumer/`，结构化报告在 `.build/swift-consumer-report.json`；独立消费者 scratch 与临时副本随后清理。该检查也纳入 `release-check`。维护检查由 Node 协调，但实际 Swift package 及宿主构建不运行 Node。

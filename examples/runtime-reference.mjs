@@ -6,7 +6,7 @@ export async function run() {
     packageVersion: '0.0.0-preview.1', module: 'publish', phase: 'prepare', direction: 'request',
     deadlineEpochMilliseconds: 9007199254740991, cancellationID: 'cancel-1', capabilityReferences: [],
     payload: { snapshot: { handle: 'snapshot-1', digest: 'digest-1', revision: '1' },
-      accountID: 'account-1', targetID: 'target-1', mappingVersion: '1',
+      targetID: 'target-1', mappingVersion: '1',
       remotePrecondition: { kind: 'version', version: 'v1' }, resourcePolicy: 'none', resources: [],
       destinations: [{ origin: 'https://example.test', purpose: 'content' }] },
   };
