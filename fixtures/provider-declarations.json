@@ -1,0 +1,50 @@
+[
+  {
+    "name": "boolean field",
+    "kind": "configuration",
+    "json": "{\"fields\":[{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false}]}",
+    "valid": true
+  },
+  {
+    "name": "token method",
+    "kind": "account",
+    "json": "{\"methods\":[{\"id\":\"token\",\"kind\":\"bearer-token\",\"label\":\"Token\"}]}",
+    "valid": true
+  },
+  {
+    "name": "string boolean default",
+    "kind": "configuration",
+    "json": "{\"fields\":[{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":\"false\"}]}",
+    "valid": false
+  },
+  {
+    "name": "numeric required",
+    "kind": "configuration",
+    "json": "{\"fields\":[{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":1,\"default\":false}]}",
+    "valid": false
+  },
+  {
+    "name": "token literal forbidden",
+    "kind": "account",
+    "json": "{\"methods\":[{\"id\":\"token\",\"kind\":\"bearer-token\",\"label\":\"Token\",\"token\":\"secret\"}]}",
+    "valid": false
+  },
+  {
+    "name": "account callback forbidden",
+    "kind": "account",
+    "json": "{\"methods\":[{\"id\":\"token\",\"kind\":\"bearer-token\",\"label\":\"Token\",\"callback\":\"route\"}]}",
+    "valid": false
+  },
+  {
+    "name": "field count bounded",
+    "kind": "configuration",
+    "json": "{\"fields\":[{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false},{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"Enabled\",\"kind\":\"boolean\",\"required\":true,\"default\":false}]}",
+    "valid": false
+  },
+  {
+    "name": "label bounded",
+    "kind": "configuration",
+    "json": "{\"fields\":[{\"id\":\"enabled\",\"role\":\"extension\",\"label\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"kind\":\"boolean\",\"required\":true,\"default\":false}]}",
+    "valid": false
+  }
+]
