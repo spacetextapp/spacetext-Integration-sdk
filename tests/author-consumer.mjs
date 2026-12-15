@@ -68,10 +68,10 @@ for i in z.infolist():
     const module = original.slice(original.indexOf('    publish: {'),original.lastIndexOf('\n  },'));
     const syncModule = `    sync: {
       async prepare(request) { return { status: 'blocked', analysisID: request.payload.analysisID, analysisGeneration: request.payload.analysisGeneration, inputDigest: request.payload.inputDigest, code: 'unsupported', reason: 'Sync adapter is not configured' }; },
-      async apply(request) { return { childID: request.payload.child.childID, fact: 'not-written', reason: 'Sync adapter is not configured' }; },
+      async apply(request) { return createSyncChildReceipt(request, {}, { fact: 'not-written', reason: 'Sync adapter is not configured' }); },
       async verify() { return { childFacts: [], currentTarget: 'unknown' }; },
     },`;
-    await writeFile(path,original.replace(module,`${module}\n${syncModule}`));
+    await writeFile(path,original.replace("import { defineIntegration }", "import { createSyncChildReceipt, defineIntegration }").replace(module,`${module}\n${syncModule}`));
     await command(`${language} actual multi-module`,['build'],project);
     assert.deepEqual(JSON.parse(await readFile(join(project,'dist/integration.json'))).capabilities,['publish','sync']);
     await writeFile(path,`if (Date.now() > 0) throw new Error('AUTHOR_EXECUTION_PROBE');\n${original}`);

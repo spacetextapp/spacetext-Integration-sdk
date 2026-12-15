@@ -34,3 +34,11 @@ export function parseEnvelope(json: string | Uint8Array): ProtocolEnvelope {
 export { parseHostServiceRequest, parseHostServiceResponse } from './host-services.js';
 
 export { parseProviderRequest, parseProviderResponse, parseProviderDeclarations } from './providers.js';
+export {
+  parseSyncPrepareRequest,
+  parseSyncPrepareResponse,
+  parseSyncApplyRequest,
+  parseSyncApplyResponse,
+  parseSyncVerifyRequest,
+  parseSyncVerifyResponse
+} from './sync.js';

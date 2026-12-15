@@ -27,6 +27,7 @@ export async function consumerCheck() {
     assert.equal(installed.version,manifest.version);
     const fixtures = JSON.parse(await readFile('fixtures/contract.json','utf8'));
     await writeFile(join(directory,'input.json'),fixtures[0].json);
+    await copyFile('fixtures/contract.json',join(directory,'contract.json'));
     for (const file of ['consumer.mts','runtime.mjs']) await copyFile(`tests/consumer/${file}`,join(directory,file));
     run('typescript-compile', process.execPath, [resolve('node_modules/typescript/bin/tsc'),'--strict','--target','ES2022','--module','NodeNext','consumer.mts'], directory);
     run('typescript-runtime', process.execPath, ['consumer.mjs'], directory);

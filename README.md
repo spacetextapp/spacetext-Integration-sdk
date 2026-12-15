@@ -12,11 +12,15 @@ Integration 作者只需 TS/JS 工具链；SDK 维护与完整验证需要 Node.
 
 Node 开发工具从 `@spacetext/integration-sdk/protocol-node` 导入 `parseEnvelope(json)`；返回阶段判别联合。跨边界必须先校验，TS 类型声明不能替代运行检查。Swift 消费者通过包的 `IntegrationProtocol` library product 导入 `IntegrationProtocol` 并调用 `ValidatedEnvelope(data:)`；Swift tools 6，最低部署声明为 macOS 13。不需要复制生成源码或引入 JSON Schema 运行时依赖。
 
+同步阶段另提供 `parseSyncPrepareRequest`、`parseSyncPrepareResponse`、`parseSyncApplyRequest`、`parseSyncApplyResponse`、`parseSyncVerifyRequest` 与 `parseSyncVerifyResponse`。入口先执行严格 UTF-8、帧字节上限和封闭结构校验，再核对跨字段关系：分析输入与比较结果的双方基线同时存在或同时缺失，计划上下文与分析身份一致，计划提案的 `write` 与 `children` 互斥且与 `effect` 一致，最终 `SyncPlan` 的 childID、slotID 唯一且前置引用只指向更早的 child，`apply` 当前 child 与计划项一致，接收的 predecessor 回执精确覆盖当前项声明的已确认前项，解析后的目标与版本来自对应回执，`writeBinding` 是本次 claim 的唯一原生引用，其 `childID` 和 `planDigest` 对应当前计划与 child，`verify` 的 facts 不重复、不引用计划外 child，并保持发送参数摘要与真实 write binding 一致。响应解析器可传入对应请求，以额外核对信封关联、分析与计划回显、阶段结果类型和 verify binding 继承。
+
 ## 一种作者入口
 
 `examples/single-target.mjs` 是完整单向装配样例。作者通过 `defineIntegration({ declaration, modules })` 提交声明和已实现的 `create`、`publish`、`sync`、`import` 模块。每个写模块具备 `prepare`、`apply`、`verify`，缺失模块不填空壳，能力从实际模块生成。模块仅接受普通对象或无原型对象上的三个自身可枚举函数数据属性，拒绝继承方法与 getter；检查后直接捕获函数并冻结，避免检查与复制发生漂移。宿主在受控构建或执行环境加载模块；该入口不是不可信包的安装校验器。
 
 作者入口只依赖纯 JavaScript，不导入 Ajv、Node、Buffer、URL 或 JSON 模块。模块第二参数默认是有限 `HostServices`：`http`、`content` 与 `checkCancelled`。SDK 内部复用运行时 Promise/Data 桥，作者不编写信封、Base64 或分块，不访问 Node、DOM、Swift 或原始凭据。平台条件写入、幂等与回执解释仍由适配器负责。样例先预检固定快照，返回无变化、阻断或计划，再应用获准计划，最后分别报告原操作结果和目标当前状态。远端后来变化时，历史成功仍保留，当前状态标为变化，不重发原写入。
+
+双向同步作者可使用三个纯数据 helper。`createSyncPlanProposal(request, details)` 从已确认的 materialize 请求复制计划上下文、分析身份与 resolution 元数据，只要求作者提供本地候选、准备内容、摘要、损失及可选的 `write` 或 `children`，并按 `effect` 校验远端写入，不生成 Native 分配的 `childID`。`createSyncChildReceipt(request, httpResult, outcome)` 先核对完整 apply 请求，再只从宿主 `http` 返回的 `writeBinding` 构造已认领回执；没有绑定且尚未发送时返回带原因的未认领 `not-written`。`createSyncVerifyResult(request, observation)` 先核对完整 verify 请求，校验返回的 child facts 都属于本次请求且属于当前计划，并只接受请求中已有的真实 write binding。helper 仍不证明授权，宿主继续核对计划摘要、账号、目标、期限和持久化。
 
 计划固定快照、可选账号与目标、Integration/包版本、映射版本、远端前置版本、素材策略、素材句柄和实际去向；回执区分 `confirmed`、`not-written`、`unknown`。本包检查结构；宿主后续执行层负责核对身份关联、计划摘要与授权一致性、截止/取消、资源权限、网络限制、幂等和持久化。仅凭 `reviewGrantID` 字符串或通过 schema 不能证明授权，也不能推进成功基线。
 
