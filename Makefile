@@ -1,6 +1,6 @@
-.PHONY: help install dev build test lint pack release-check release consumer-check test-runtime swift-check
+.PHONY: help install dev build test lint pack release-check release consumer-check test-runtime swift-check test-swift
 help:
-	@echo 'install dev build test lint pack consumer-check swift-check release-check test-runtime ENGINE=/absolute/probe; release is disabled; author-create PROJECT=path LANGUAGE=--javascript; author-check author-build author-pack PROJECT=path; author-test'
+	@echo 'install dev build test lint pack consumer-check swift-check test-swift release-check test-runtime ENGINE=/absolute/probe; release is disabled; author-create PROJECT=path LANGUAGE=--javascript; author-check author-build author-pack PROJECT=path; author-test'
 dev build test lint pack release-check release consumer-check test-runtime swift-check:
 	@npm run $@
 install:
@@ -18,3 +18,6 @@ author-check author-build author-pack:
 	@node cli/index.mjs $(patsubst author-%,%,$@) "$(or $(PROJECT),.)"
 author-test:
 	@node scripts/artifact-command.mjs author-test
+
+test-swift:
+	@bash scripts/test-swift.sh

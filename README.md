@@ -8,7 +8,7 @@ Integration 作者只需 TS/JS 工具链；SDK 维护与完整验证需要 Node.
 
 `schema/protocol-v1.schema.json` 使用 JSON Schema 2020-12。所有安全结构封闭，未知字段、版本和结果值拒绝；身份为字符串，可保留超出 JavaScript 安全整数范围的平台 ID。信封包含宿主与协议版本、调用/任务/操作/Integration/包身份、阶段、截止时间、取消引用和有界能力引用。`x-wireLimits` 是两端共同使用的传输限制：UTF-8 最大 65536 字节，容器嵌套最多 16 层。字符串长度以 Unicode 标量计数；键和值中的未配对 UTF-16 surrogate 拒绝，不能先替换成 U+FFFD 掩盖差异。
 
-`make build` 从正本生成 TypeScript 类型、字节限制和 Swift 逐字段校验器。Swift 的 `ValidatedEnvelope(data:)` 在 JSON 解码后进行严格运行校验，只暴露已经校验的 JSON；没有第二套手写 Codable 模型。生成器仅支持当前正本使用的子集，遇未知约束立即失败，不能静默忽略。生成物纳入版本控制，`make lint` 检查漂移、TypeScript 类型与 JavaScript 语法。
+`make build` 从正本生成 TypeScript 类型、字节限制和 Swift 逐字段校验器。Swift 的阶段与服务三个 Data 入口先限制帧大小并验证原始 UTF8，再进行 JSON 与结构校验，只暴露已经校验的 JSON；没有第二套手写 Codable 模型。生成器仅支持当前正本使用的子集，遇未知约束立即失败，不能静默忽略。生成物纳入版本控制，`make lint` 检查漂移、TypeScript 类型与 JavaScript 语法。
 
 Node 开发工具从 `@spacetext/integration-sdk/protocol-node` 导入 `parseEnvelope(json)`；返回阶段判别联合。跨边界必须先校验，TS 类型声明不能替代运行检查。Swift 消费者通过包的 `IntegrationProtocol` library product 导入 `IntegrationProtocol` 并调用 `ValidatedEnvelope(data:)`；Swift tools 6，最低部署声明为 macOS 13。不需要复制生成源码或引入 JSON Schema 运行时依赖。
 
@@ -16,15 +16,23 @@ Node 开发工具从 `@spacetext/integration-sdk/protocol-node` 导入 `parseEnv
 
 `examples/single-target.mjs` 是完整单向装配样例。作者通过 `defineIntegration({ declaration, modules })` 提交声明和已实现的 `create`、`publish`、`sync`、`import` 模块。每个写模块具备 `prepare`、`apply`、`verify`，缺失模块不填空壳，能力从实际模块生成。模块仅接受普通对象或无原型对象上的三个自身可枚举函数数据属性，拒绝继承方法与 getter；检查后直接捕获函数并冻结，避免检查与复制发生漂移。宿主在受控构建或执行环境加载模块；该入口不是不可信包的安装校验器。
 
-作者入口只依赖纯 JavaScript，不导入 Ajv、Node、Buffer、URL 或 JSON 模块。平台操作参数是作者自定义的泛型接口；样例注入读取目标、条件写入与核对的模拟平台适配器，不是宿主承诺的通用 CAS 服务。正式宿主将来提供受限服务，平台条件写入语义仍由适配器负责。样例先预检固定快照，返回无变化、阻断或计划，再应用获准计划，最后分别报告原操作结果和目标当前状态。远端后来变化时，历史成功仍保留，当前状态标为变化，不重发原写入。
+作者入口只依赖纯 JavaScript，不导入 Ajv、Node、Buffer、URL 或 JSON 模块。模块第二参数默认是有限 `HostServices`：`http`、`content` 与 `checkCancelled`。SDK 内部复用运行时 Promise/Data 桥，作者不编写信封、Base64 或分块，不访问 Node、DOM、Swift 或原始凭据。平台条件写入、幂等与回执解释仍由适配器负责。样例先预检固定快照，返回无变化、阻断或计划，再应用获准计划，最后分别报告原操作结果和目标当前状态。远端后来变化时，历史成功仍保留，当前状态标为变化，不重发原写入。
 
 计划固定快照、可选账号与目标、Integration/包版本、映射版本、远端前置版本、素材策略、素材句柄和实际去向；回执区分 `confirmed`、`not-written`、`unknown`。本包检查结构；宿主后续执行层负责核对身份关联、计划摘要与授权一致性、截止/取消、资源权限、网络限制、幂等和持久化。仅凭 `reviewGrantID` 字符串或通过 schema 不能证明授权，也不能推进成功基线。
 
-本切片不提供 UI、导航、任意路径读取、原始凭据、安装脚本、HTTP 代理、正式隔离 runtime 或宿主接线。四种模块共享阶段契约；各操作的产品语义仍由宿主约束，不从一个读取方法推导双向同步。没有真实网络或用户数据写入。
+本包不提供 UI、导航、任意路径读取、原始凭据或安装脚本。受限服务是宿主执行能力，宿主仍独立决定内容引用、阶段、账号、去向、请求用途与预算。四种模块共享阶段契约；各操作的产品语义仍由宿主约束，不从一个读取方法推导双向同步。没有真实网络或用户数据写入。
+
+## 受限宿主服务
+
+`content.readRange(reference, offset, length)` 返回字节和总长度，单块最多 32768 原始字节；`read(reference)` 分块组合字节，`readText(reference)` 严格解码 UTF-8。`save(bytesOrText, revision, { source }?)` 隐藏连续分块上传与完整提交，返回宿主生成的不可变内容引用。prepare 仅保存转换内容，verify 必须通过第三参 source 引用本阶段实际获准读取的临时响应，才能保存远端快照；宿主明确批准该请求的只读观察用途，HTTP 方法本身不能授予资格。源、prepared 和跨阶段引用不能冒充远端来源。宿主持久记录响应摘要及范围，不保存凭据或诊断。字节映射由适配器负责；来源内容不覆盖。服务协议的单内容硬上限为 1 MiB，宿主可注入更低的持久内容、暂存、累计字节与期限预算；32768 不是整篇上限。SDK 在分配前检查帧字节数与声明内容长度。
+
+`http({ url, method, headers?, body? })` 使用可选内容引用作为正文，响应区分 `result`、`sendState`、可选 `httpStatus`、有限非秘密 `headers` 与临时 `body` 引用。用 `content.read` 或 `readText` 读取响应；需要持久保存时另调用 `save`。宿主决定账号、凭据注入、允许的端点、方法和用途；HTTP 200 不自动生成成功回执，GET 也不自动获得无副作用保证。apply 正文只能引用审阅计划的 preparedContent 或获准资源。`checkCancelled()` 只检查当前阶段。
+
+阶段和服务仍在同一 schema 正本中，分别使用 `parseEnvelope`、`parseHostServiceRequest`、`parseHostServiceResponse`；Swift 对应 `ValidatedEnvelope`、`ValidatedHostServiceRequest`、`ValidatedHostServiceResponse`。两类入口互拒；服务不接受脚本自报的任务、账号、grant、路径或期限。Base64 按 RFC 4648 校验字母表、填充和零 pad bits。宿主按当前持久阶段请求重新授权，每次异步返回和内容提交再次核验；取消、断连与到期释放未完成暂存和临时响应，未知写入只经独立核对恢复。
 
 ## 验证与限制
 
-`fixtures/contract.json` 是双端共用的正反 wire 样例；Node 测试和实际 `swiftc` 编译运行验证同一输入。另有单向平台模拟测试，覆盖固定快照、预检无副作用、未知写入核对、后续编辑以及无变化/冲突。`make test` 需要先 `make build`。这些是协议基础验证，不等于实际平台或正式宿主验收。
+`fixtures/contract.json`、`fixtures/host-services.json` 与 `fixtures/wire-bytes.json` 是双端共用的阶段、服务及原始字节正反 wire 样例；Node 测试和实际 `swiftc` 编译运行验证同一输入。另有单向平台模拟测试，覆盖固定快照、预检无副作用、未知写入核对、后续编辑以及无变化/冲突。`make test` 需要先 `make build`。这些是协议基础验证，不等于实际平台或正式宿主验收。
 
 采用 [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/schema) 的封闭数据协议与 [Ajv](https://ajv.js.org/guide/getting-started.html) 的缓存编译校验；类型生成器使用 [json-schema-to-typescript](https://github.com/bcherny/json-schema-to-typescript)。Swift 选择针对本协议生成直接校验，避免引入通用 schema 引擎。新增 schema 关键词需要先扩充生成器与双端反例。每个已接受的约束及其组合都必须落实；当前生成器拒绝枚举与字符串长度约束组合，不能因分支选择而漏掉合取条件。跨语言解析器可能对 JSON 转义有不同容忍度；契约反例必须同时覆盖未配对高/低 surrogate 和有效 pair，错误 UTF-16 不进入类型校验或身份比较。
 
@@ -73,3 +81,7 @@ JavaScript 作者将 `--typescript` 换成 `--javascript`。`create` 只创建�
 build 和 pack 都先完整生成新结果再替换自身产物；检查失败会保留旧 dist/ZIP。项目 `.space-integration.lock` 防止同时修改产物，冲突立即失败；进程异常退出时先确认 owner 已结束，再处理残留锁。SDK 维护命令仍使用独立 `.build/artifacts.lock`。
 
 维护者可运行 `make author-create PROJECT=/absolute/new/project LANGUAGE=--javascript`，以及 `make author-check/author-build/author-pack PROJECT=/absolute/project`。`make author-pack` 是作者 ZIP；`make pack` 是 SDK tgz。`make author-test` 在 SDK 统一锁内构建并在仓库外仅安装生产依赖，验证 TS/JS 全链路、标准 ZIP 字节、严格反例及顶层副作用不执行。CLI 不发布、不自动安装或启动 Space Text；手动安装仍须由宿主独立检查包、声明和真实模块。
+
+`make test-swift` 单独运行现有 Swift 协议夹具入口；用于 Node 预期红测导致 `make test` 尚未收集 Swift 用例时留存独立结果。`make test` 的完整执行顺序保持不变。
+
+帧仅接受严格 UTF8 与 JSON 语法，拒绝 UTF16/32、帧首 BOM、raw NUL、非法编码及对象/数组尾逗号；JSON 字符串中的合法转义仍按 schema 校验。Node 协议入口可直接接收 `Uint8Array`，不能先用替换非法字节的字符串转换。文档内容的 BOM、NUL 与 Unicode 不适用帧限制，仍由内容 codec 保真处理。

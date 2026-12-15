@@ -1,3 +1,4 @@
+import { encodeUTF8, decodeUTF8, encodeBase64, decodeBase64 } from '../dist/host-services.js';
 import { integration } from './single-target.mjs';
 export async function run() {
   const request = {
@@ -12,29 +13,48 @@ export async function run() {
   };
   let target = { version: 'v1', digest: 'old', content: 'old content' }, writes = 0, recorded, lookups = 0;
   const contents = new Map([['snapshot-1','fixed content']]);
-  const ops = {
-    async readContent(handle) { if (!contents.has(handle)) throw new Error('Unexpected content handle'); return contents.get(handle); },
-    async readTarget() {
-      const snapshot = { handle: `remote-${target.version}`, digest: target.digest, revision: target.version };
-      contents.set(snapshot.handle,target.content);
-      return { version:target.version, digest:target.digest, snapshot };
-    },
-    async conditionalWrite(input) {
-      if (input.content !== 'fixed content' || input.precondition.version !== 'v1') throw new Error('Unexpected write');
+  let uploads = new Map(), next = 0;
+  function reference(content, revision = '1') {
+    const handle = `temporary-${next++}`;
+    contents.set(handle,content);
+    return { handle,digest:'temporary',revision };
+  }
+  const ops = { async request(frame) {
+    const ok = fields => ({ status:'ok',service:frame.service,...fields });
+    if (frame.service === 'checkCancelled') return ok({});
+    if (frame.service === 'content.readRange') {
+      const bytes = encodeUTF8(contents.get(frame.reference.handle));
+      return ok({ bytes:encodeBase64(bytes.subarray(frame.offset,frame.offset+frame.length)),totalBytes:bytes.length });
+    }
+    if (frame.service === 'content.begin') { const uploadID = `upload-${next++}`; uploads.set(uploadID,{ revision:frame.revision,parts:[],length:frame.length }); return ok({ uploadID }); }
+    if (frame.service === 'content.append') { uploads.get(frame.uploadID).parts.push(...decodeBase64(frame.bytes)); return ok({}); }
+    if (frame.service === 'content.commit') {
+      const upload = uploads.get(frame.uploadID);
+      if (upload.parts.length !== upload.length) throw new Error('Incomplete upload');
+      const handle = `remote-${upload.revision}`;
+      contents.set(handle,decodeUTF8(new Uint8Array(upload.parts)));
+      uploads.delete(frame.uploadID);
+      return ok({ reference:{ handle,digest:target.digest,revision:upload.revision } });
+    }
+    if (frame.service !== 'http') throw new Error('Unknown service');
+    let value;
+    if (frame.url.endsWith('/operation')) {
+      const headers = Object.fromEntries(frame.headers.map(h => [h.name,h.value]));
+      if (headers['X-Operation-ID'] !== request.operationID) throw new Error('Unexpected operation');
+      if (!headers['X-Reconciliation-Token']) lookups++;
+      value = recorded;
+    } else if (frame.method === 'GET') value = target;
+    else {
+      const content = contents.get(frame.body.handle);
+      const headers = Object.fromEntries(frame.headers.map(h => [h.name,h.value]));
+      if (content !== 'fixed content' || headers['If-Match'] !== 'v1') throw new Error('Unexpected write');
       writes++;
-      target = { version: 'v2', digest: 'digest-1', content: input.content };
-      recorded = { status: 'confirmed', operationID: input.operationID, remoteID: 'target-1', writtenVersion: 'v2', reconciliation: { operationID: input.operationID, token: 'token' } };
-      return { status: 'unknown', operationID: input.operationID, reconciliation: recorded.reconciliation };
-    },
-    async lookupOperation(operationID, ...tokens) {
-      if (operationID !== request.operationID || tokens.length) throw new Error('Unexpected original-operation lookup');
-      lookups++; return recorded;
-    },
-    async reconcile(operationID, token) {
-      if (operationID !== request.operationID || token !== 'token') throw new Error('Unexpected reconciliation');
-      return recorded;
-    },
-  };
+      target = { version:'v2',digest:'digest-1',content };
+      recorded = { status:'confirmed',operationID:request.operationID,remoteID:'target-1',writtenVersion:'v2',reconciliation:{ operationID:request.operationID,token:'token' } };
+      value = { status:'unknown',operationID:request.operationID,reconciliation:recorded.reconciliation };
+    }
+    return ok({ result:'response',sendState:'possiblySent',httpStatus:200,headers:[],body:reference(JSON.stringify(value)) });
+  } };
   const publish = integration.modules.publish;
   const prepared = await publish.prepare(request, ops);
   const preparedWrites = writes;
@@ -43,7 +63,7 @@ export async function run() {
   const verifyRequest = { ...request, phase: 'verify', payload: { plan: prepared.plan, receipt, localSave: 'saved' } };
   const verified = await publish.verify(verifyRequest, ops);
   const recovered = await publish.verify({ ...verifyRequest, payload: { plan: prepared.plan, localSave:'saved' } },ops);
-  const readbackContent = await ops.readContent(verified.remoteSnapshot.handle);
+  const readbackContent = contents.get(verified.remoteSnapshot.handle);
   target = { version: 'v3', digest: 'later-edit', content: 'later content' };
   const later = await publish.verify(verifyRequest, ops);
   return JSON.stringify({ capabilities: integration.capabilities, integrationID: integration.declaration.id,

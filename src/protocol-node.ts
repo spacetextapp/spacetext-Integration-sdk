@@ -1,3 +1,4 @@
+import { decodeWireUTF8 } from './host-services.js';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import schema from '../schema/protocol-v1.schema.json' with { type: 'json' };
 import { wireLimits } from './wire-limits.generated.js';
@@ -24,9 +25,10 @@ function inspect(value: unknown): number {
   }
   return 0;
 }
-export function parseEnvelope(json: string): ProtocolEnvelope {
-  if (Buffer.byteLength(json, 'utf8') > wireLimits.maxBytes) throw new Error('Envelope exceeds UTF-8 byte limit');
-  const value: unknown = JSON.parse(json);
+export function parseEnvelope(json: string | Uint8Array): ProtocolEnvelope {
+  const value: unknown = JSON.parse(decodeWireUTF8(json));
   if (inspect(value) > wireLimits.maxDepth || !validate(value)) throw new Error('Invalid protocol envelope');
   return value as ProtocolEnvelope;
 }
+
+export { parseHostServiceRequest, parseHostServiceResponse } from './host-services.js';

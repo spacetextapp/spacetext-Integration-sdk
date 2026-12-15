@@ -6,7 +6,7 @@ const module: WriteModule<{}> = {
 };
 const declaration = { id: 'consumer', packageVersion: '1', mappingVersion: '1', hostAPIVersion: '1' as const, contentTypes: ['text/plain'], authentication: 'none' as const, networkOrigins: [] };
 const integration = defineIntegration({ declaration, modules: { publish: module } });
-if (integration.modules.publish?.prepare !== module.prepare) throw new Error('Lost module method');
+if (!Object.isFrozen(integration.modules.publish) || typeof integration.modules.publish?.prepare !== 'function') throw new Error('Lost captured module');
 let rejected = false;
 try { defineIntegration({ declaration, modules: { publish: Object.create(module) } }); } catch { rejected = true; }
 if (!rejected) throw new Error('Inherited methods accepted');

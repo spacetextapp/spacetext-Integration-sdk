@@ -32,5 +32,6 @@ test('module snapshots require own enumerable data functions', () => {
   const integration = defineIntegration({ declaration, modules: { publish: own } });
   const captured = own.prepare;
   own.prepare = () => { throw new Error('Changed after definition'); };
-  assert.equal(integration.modules.publish.prepare, captured);
+  assert.notEqual(integration.modules.publish.prepare, captured);
+  assert.equal(integration.modules.publish.prepare({}, { request:async () => ({ status:'ok',service:'checkCancelled' }) }),undefined);
 });

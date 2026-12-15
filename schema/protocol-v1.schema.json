@@ -966,6 +966,385 @@
         "payload"
       ],
       "additionalProperties": false
+    },
+    "ServiceChunk": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 43692
+    },
+    "ServiceHeader": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "value": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1024
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "ServiceResponseHeader": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "enum": [
+            "content-type",
+            "etag",
+            "last-modified",
+            "retry-after",
+            "x-operation-id"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1024
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "HostServiceRequest": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "service": {
+              "const": "content.readRange"
+            },
+            "reference": {
+              "$ref": "#/$defs/ContentHandle"
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32768
+            }
+          },
+          "required": [
+            "service",
+            "reference",
+            "offset",
+            "length"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "service": {
+              "const": "content.begin"
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1048576
+            },
+            "revision": {
+              "$ref": "#/$defs/Version"
+            },
+            "source": {
+              "$ref": "#/$defs/ContentHandle"
+            }
+          },
+          "required": [
+            "service",
+            "length",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "service": {
+              "const": "content.append"
+            },
+            "uploadID": {
+              "$ref": "#/$defs/Identity"
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "bytes": {
+              "$ref": "#/$defs/ServiceChunk"
+            }
+          },
+          "required": [
+            "service",
+            "uploadID",
+            "offset",
+            "bytes"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "service": {
+              "const": "content.commit"
+            },
+            "uploadID": {
+              "$ref": "#/$defs/Identity"
+            }
+          },
+          "required": [
+            "service",
+            "uploadID"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "service": {
+              "const": "http"
+            },
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "HEAD",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ]
+            },
+            "headers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ServiceHeader"
+              },
+              "maxItems": 16
+            },
+            "body": {
+              "$ref": "#/$defs/ContentHandle"
+            }
+          },
+          "required": [
+            "service",
+            "url",
+            "method",
+            "headers"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "service": {
+              "const": "checkCancelled"
+            }
+          },
+          "required": [
+            "service"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "HostServiceResponse": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "ok"
+            },
+            "service": {
+              "const": "content.readRange"
+            },
+            "bytes": {
+              "$ref": "#/$defs/ServiceChunk"
+            },
+            "totalBytes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1048576
+            }
+          },
+          "required": [
+            "status",
+            "service",
+            "bytes",
+            "totalBytes"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "ok"
+            },
+            "service": {
+              "const": "content.begin"
+            },
+            "uploadID": {
+              "$ref": "#/$defs/Identity"
+            }
+          },
+          "required": [
+            "status",
+            "service",
+            "uploadID"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "ok"
+            },
+            "service": {
+              "const": "content.append"
+            }
+          },
+          "required": [
+            "status",
+            "service"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "ok"
+            },
+            "service": {
+              "const": "content.commit"
+            },
+            "reference": {
+              "$ref": "#/$defs/ContentHandle"
+            }
+          },
+          "required": [
+            "status",
+            "service",
+            "reference"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "ok"
+            },
+            "service": {
+              "const": "http"
+            },
+            "result": {
+              "type": "string",
+              "enum": [
+                "response",
+                "rejected",
+                "cancelled",
+                "timedOut",
+                "failed"
+              ]
+            },
+            "sendState": {
+              "type": "string",
+              "enum": [
+                "notStarted",
+                "possiblySent"
+              ]
+            },
+            "httpStatus": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 599
+            },
+            "headers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ServiceResponseHeader"
+              },
+              "maxItems": 16
+            },
+            "body": {
+              "$ref": "#/$defs/ContentHandle"
+            }
+          },
+          "required": [
+            "status",
+            "service",
+            "result",
+            "sendState",
+            "headers"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "ok"
+            },
+            "service": {
+              "const": "checkCancelled"
+            }
+          },
+          "required": [
+            "status",
+            "service"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid-input",
+                "unauthorized",
+                "cancelled",
+                "expired",
+                "budget",
+                "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "code"
+          ],
+          "additionalProperties": false
+        }
+      ]
     }
   }
 }

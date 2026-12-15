@@ -45,7 +45,7 @@ export async function compile(root, bundle) {
     }
     const sdk = join(mirror, 'node_modules', sdkName);
     await mkdir(join(sdk,'dist'), { recursive: true });
-    for (const file of ['index.d.ts','author.d.ts','protocol.generated.d.ts']) await writeFile(join(sdk,'dist',file), await readFile(join(sdkRoot,'dist',file)));
+    for (const file of ['index.d.ts','author.d.ts','protocol.generated.d.ts','host-services.d.ts','service-types.generated.d.ts']) await writeFile(join(sdk,'dist',file), await readFile(join(sdkRoot,'dist',file)));
     await writeFile(join(sdk,'package.json'), JSON.stringify({ name: sdkName, type: 'module', exports: { '.': { types: './dist/index.d.ts' } } }));
     await writeFile(join(mirror,'package.json'), '{"private":true,"type":"module"}');
     await writeFile(join(mirror,'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, noEmit: true, allowJs: true, checkJs: true, target: 'ES2022', module: 'NodeNext', moduleResolution: 'NodeNext', lib: ['ES2022'], types: [], skipLibCheck: false }, include: ['src/**/*.ts','src/**/*.js'] }));

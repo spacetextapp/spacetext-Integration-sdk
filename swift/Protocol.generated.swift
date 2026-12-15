@@ -1,18 +1,63 @@
 import Foundation
 import CoreFoundation
 
-public enum ProtocolValidationError: Error { case invalidEnvelope }
+public enum ProtocolValidationError: Error { case invalidEnvelope, frameTooLarge }
+private func wireJSONObject(_ data: Data) throws -> Any {
+    guard data.count <= 65536 else { throw ProtocolValidationError.frameTooLarge }
+    guard !data.starts(with: [0xef, 0xbb, 0xbf]), !data.contains(0), String(data: data, encoding: .utf8) != nil, !hasTrailingJSONComma(data) else { throw ProtocolValidationError.invalidEnvelope }
+    do { return try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) }
+    catch { throw ProtocolValidationError.invalidEnvelope }
+}
+private func hasTrailingJSONComma(_ data: Data) -> Bool {
+    var quoted = false
+    var escaped = false
+    var previous: UInt8 = 0
+    for byte in data {
+        if quoted {
+            if escaped { escaped = false }
+            else if byte == 92 { escaped = true }
+            else if byte == 34 { quoted = false; previous = byte }
+        } else {
+            if byte == 34 { quoted = true }
+            else if (byte == 93 || byte == 125) && previous == 44 { return true }
+            if byte != 32 && byte != 9 && byte != 10 && byte != 13 { previous = byte }
+        }
+    }
+    return false
+}
+
 public struct ValidatedEnvelope {
     public let json: [String: Any]
     public init(data: Data) throws {
-        guard data.count <= 65536 else { throw ProtocolValidationError.invalidEnvelope }
-        let value = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
+        let value = try wireJSONObject(data)
         func depth(_ value: Any) -> Int {
             if let o = value as? [String: Any] { return 1 + (o.values.map(depth).max() ?? 0) }
             if let a = value as? [Any] { return 1 + (a.map(depth).max() ?? 0) }
             return 0
         }
         guard depth(value) <= 16, check0(value), let object = value as? [String: Any] else { throw ProtocolValidationError.invalidEnvelope }
+        self.json = object
+    }
+}
+
+public struct ValidatedHostServiceRequest {
+    public let json: [String: Any]
+    public init(data: Data) throws {
+        guard let object = try wireJSONObject(data) as? [String: Any], check194(object) else { throw ProtocolValidationError.invalidEnvelope }
+        if let chunk = object["bytes"] as? String {
+            guard let bytes = Data(base64Encoded: chunk), bytes.count <= 32768, bytes.base64EncodedString() == chunk else { throw ProtocolValidationError.invalidEnvelope }
+        }
+        self.json = object
+    }
+}
+
+public struct ValidatedHostServiceResponse {
+    public let json: [String: Any]
+    public init(data: Data) throws {
+        guard let object = try wireJSONObject(data) as? [String: Any], check226(object) else { throw ProtocolValidationError.invalidEnvelope }
+        if let chunk = object["bytes"] as? String {
+            guard let bytes = Data(base64Encoded: chunk), bytes.count <= 32768, bytes.base64EncodedString() == chunk else { throw ProtocolValidationError.invalidEnvelope }
+        }
         self.json = object
     }
 }
@@ -1067,4 +1112,392 @@ private func check171(_ value: Any) -> Bool {
 
 private func check0(_ value: Any) -> Bool {
     return [check1(value) ? 1 : 0, check43(value) ? 1 : 0, check95(value) ? 1 : 0, check115(value) ? 1 : 0, check150(value) ? 1 : 0, check171(value) ? 1 : 0].reduce(0, +) == 1
+}
+
+private func check196(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "content.readRange"
+}
+
+private func check197(_ value: Any) -> Bool {
+    return check22(value)
+}
+
+private func check198(_ value: Any) -> Bool {
+    guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return false }
+    let d = n.doubleValue
+    return d.isFinite && d.rounded() == d && d >= 0 && d <= 9007199254740991
+}
+
+private func check199(_ value: Any) -> Bool {
+    guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return false }
+    let d = n.doubleValue
+    return d.isFinite && d.rounded() == d && d >= 1 && d <= 32768
+}
+
+private func check195(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["service","reference","offset","length"] as [String])) else { return false }
+    guard let v2 = object["service"], check196(v2) else { return false }
+    guard let v3 = object["reference"], check197(v3) else { return false }
+    guard let v4 = object["offset"], check198(v4) else { return false }
+    guard let v5 = object["length"], check199(v5) else { return false }
+    return true
+}
+
+private func check201(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "content.begin"
+}
+
+private func check202(_ value: Any) -> Bool {
+    guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return false }
+    let d = n.doubleValue
+    return d.isFinite && d.rounded() == d && d >= 0 && d <= 1048576
+}
+
+private func check203(_ value: Any) -> Bool {
+    return check11(value)
+}
+
+private func check204(_ value: Any) -> Bool {
+    return check22(value)
+}
+
+private func check200(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["service","length","revision","source"] as [String])) else { return false }
+    guard let v2 = object["service"], check201(v2) else { return false }
+    guard let v3 = object["length"], check202(v3) else { return false }
+    guard let v4 = object["revision"], check203(v4) else { return false }
+    if let v = object["source"], !check204(v) { return false }
+    return true
+}
+
+private func check206(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "content.append"
+}
+
+private func check207(_ value: Any) -> Bool {
+    return check6(value)
+}
+
+private func check208(_ value: Any) -> Bool {
+    guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return false }
+    let d = n.doubleValue
+    return d.isFinite && d.rounded() == d && d >= 0 && d <= 9007199254740991
+}
+
+private func check210(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text.unicodeScalars.count >= 0 && text.unicodeScalars.count <= 43692
+}
+
+private func check209(_ value: Any) -> Bool {
+    return check210(value)
+}
+
+private func check205(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["service","uploadID","offset","bytes"] as [String])) else { return false }
+    guard let v2 = object["service"], check206(v2) else { return false }
+    guard let v3 = object["uploadID"], check207(v3) else { return false }
+    guard let v4 = object["offset"], check208(v4) else { return false }
+    guard let v5 = object["bytes"], check209(v5) else { return false }
+    return true
+}
+
+private func check212(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "content.commit"
+}
+
+private func check213(_ value: Any) -> Bool {
+    return check6(value)
+}
+
+private func check211(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["service","uploadID"] as [String])) else { return false }
+    guard let v2 = object["service"], check212(v2) else { return false }
+    guard let v3 = object["uploadID"], check213(v3) else { return false }
+    return true
+}
+
+private func check215(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "http"
+}
+
+private func check216(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text.unicodeScalars.count >= 1 && text.unicodeScalars.count <= 2048
+}
+
+private func check217(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return ["GET","HEAD","POST","PUT","PATCH","DELETE"].contains(text)
+}
+
+private func check221(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text.unicodeScalars.count >= 1 && text.unicodeScalars.count <= 128
+}
+
+private func check222(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text.unicodeScalars.count >= 0 && text.unicodeScalars.count <= 1024
+}
+
+private func check220(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["name","value"] as [String])) else { return false }
+    guard let v2 = object["name"], check221(v2) else { return false }
+    guard let v3 = object["value"], check222(v3) else { return false }
+    return true
+}
+
+private func check219(_ value: Any) -> Bool {
+    return check220(value)
+}
+
+private func check218(_ value: Any) -> Bool {
+    guard let items = value as? [Any], items.count <= 16 else { return false }
+    return items.allSatisfy { check219($0) }
+}
+
+private func check223(_ value: Any) -> Bool {
+    return check22(value)
+}
+
+private func check214(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["service","url","method","headers","body"] as [String])) else { return false }
+    guard let v2 = object["service"], check215(v2) else { return false }
+    guard let v3 = object["url"], check216(v3) else { return false }
+    guard let v4 = object["method"], check217(v4) else { return false }
+    guard let v5 = object["headers"], check218(v5) else { return false }
+    if let v = object["body"], !check223(v) { return false }
+    return true
+}
+
+private func check225(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "checkCancelled"
+}
+
+private func check224(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["service"] as [String])) else { return false }
+    guard let v2 = object["service"], check225(v2) else { return false }
+    return true
+}
+
+private func check194(_ value: Any) -> Bool {
+    return [check195(value) ? 1 : 0, check200(value) ? 1 : 0, check205(value) ? 1 : 0, check211(value) ? 1 : 0, check214(value) ? 1 : 0, check224(value) ? 1 : 0].reduce(0, +) == 1
+}
+
+private func check228(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "ok"
+}
+
+private func check229(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "content.readRange"
+}
+
+private func check230(_ value: Any) -> Bool {
+    return check210(value)
+}
+
+private func check231(_ value: Any) -> Bool {
+    guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return false }
+    let d = n.doubleValue
+    return d.isFinite && d.rounded() == d && d >= 0 && d <= 1048576
+}
+
+private func check227(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["status","service","bytes","totalBytes"] as [String])) else { return false }
+    guard let v2 = object["status"], check228(v2) else { return false }
+    guard let v3 = object["service"], check229(v3) else { return false }
+    guard let v4 = object["bytes"], check230(v4) else { return false }
+    guard let v5 = object["totalBytes"], check231(v5) else { return false }
+    return true
+}
+
+private func check233(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "ok"
+}
+
+private func check234(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "content.begin"
+}
+
+private func check235(_ value: Any) -> Bool {
+    return check6(value)
+}
+
+private func check232(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["status","service","uploadID"] as [String])) else { return false }
+    guard let v2 = object["status"], check233(v2) else { return false }
+    guard let v3 = object["service"], check234(v3) else { return false }
+    guard let v4 = object["uploadID"], check235(v4) else { return false }
+    return true
+}
+
+private func check237(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "ok"
+}
+
+private func check238(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "content.append"
+}
+
+private func check236(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["status","service"] as [String])) else { return false }
+    guard let v2 = object["status"], check237(v2) else { return false }
+    guard let v3 = object["service"], check238(v3) else { return false }
+    return true
+}
+
+private func check240(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "ok"
+}
+
+private func check241(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "content.commit"
+}
+
+private func check242(_ value: Any) -> Bool {
+    return check22(value)
+}
+
+private func check239(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["status","service","reference"] as [String])) else { return false }
+    guard let v2 = object["status"], check240(v2) else { return false }
+    guard let v3 = object["service"], check241(v3) else { return false }
+    guard let v4 = object["reference"], check242(v4) else { return false }
+    return true
+}
+
+private func check244(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "ok"
+}
+
+private func check245(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "http"
+}
+
+private func check246(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return ["response","rejected","cancelled","timedOut","failed"].contains(text)
+}
+
+private func check247(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return ["notStarted","possiblySent"].contains(text)
+}
+
+private func check248(_ value: Any) -> Bool {
+    guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return false }
+    let d = n.doubleValue
+    return d.isFinite && d.rounded() == d && d >= 100 && d <= 599
+}
+
+private func check252(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return ["content-type","etag","last-modified","retry-after","x-operation-id"].contains(text)
+}
+
+private func check253(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text.unicodeScalars.count >= 0 && text.unicodeScalars.count <= 1024
+}
+
+private func check251(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["name","value"] as [String])) else { return false }
+    guard let v2 = object["name"], check252(v2) else { return false }
+    guard let v3 = object["value"], check253(v3) else { return false }
+    return true
+}
+
+private func check250(_ value: Any) -> Bool {
+    return check251(value)
+}
+
+private func check249(_ value: Any) -> Bool {
+    guard let items = value as? [Any], items.count <= 16 else { return false }
+    return items.allSatisfy { check250($0) }
+}
+
+private func check254(_ value: Any) -> Bool {
+    return check22(value)
+}
+
+private func check243(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["status","service","result","sendState","httpStatus","headers","body"] as [String])) else { return false }
+    guard let v2 = object["status"], check244(v2) else { return false }
+    guard let v3 = object["service"], check245(v3) else { return false }
+    guard let v4 = object["result"], check246(v4) else { return false }
+    guard let v5 = object["sendState"], check247(v5) else { return false }
+    if let v = object["httpStatus"], !check248(v) { return false }
+    guard let v7 = object["headers"], check249(v7) else { return false }
+    if let v = object["body"], !check254(v) { return false }
+    return true
+}
+
+private func check256(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "ok"
+}
+
+private func check257(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "checkCancelled"
+}
+
+private func check255(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["status","service"] as [String])) else { return false }
+    guard let v2 = object["status"], check256(v2) else { return false }
+    guard let v3 = object["service"], check257(v3) else { return false }
+    return true
+}
+
+private func check259(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "error"
+}
+
+private func check260(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return ["invalid-input","unauthorized","cancelled","expired","budget","unavailable"].contains(text)
+}
+
+private func check258(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["status","code"] as [String])) else { return false }
+    guard let v2 = object["status"], check259(v2) else { return false }
+    guard let v3 = object["code"], check260(v3) else { return false }
+    return true
+}
+
+private func check226(_ value: Any) -> Bool {
+    return [check227(value) ? 1 : 0, check232(value) ? 1 : 0, check236(value) ? 1 : 0, check239(value) ? 1 : 0, check243(value) ? 1 : 0, check255(value) ? 1 : 0, check258(value) ? 1 : 0].reduce(0, +) == 1
 }

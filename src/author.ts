@@ -1,5 +1,6 @@
+import { createHostServices, type HostServices } from './host-services.js';
 import type { PrepareRequest, PrepareResult, ApplyRequest, Receipt, VerifyRequest, VerifyResult } from './protocol.generated.js';
-export interface WriteModule<Operations> {
+export interface WriteModule<Operations = HostServices> {
   prepare(request: Readonly<PrepareRequest>, ops: Operations): Promise<PrepareResult>;
   apply(request: Readonly<ApplyRequest>, ops: Operations): Promise<Receipt>;
   verify(request: Readonly<VerifyRequest>, ops: Operations): Promise<VerifyResult>;
@@ -15,19 +16,22 @@ export interface IntegrationDeclaration {
 }
 export type AuthorDeclaration = Omit<IntegrationDeclaration, 'packageVersion' | 'hostAPIVersion'> & Partial<Pick<IntegrationDeclaration, 'packageVersion' | 'hostAPIVersion'>>;
 export type OperationName = 'create' | 'publish' | 'sync' | 'import';
-export function defineIntegration<Operations>(input: { declaration: AuthorDeclaration; modules: Partial<Record<OperationName, WriteModule<Operations>>> }) {
+export function defineIntegration(input: { declaration: AuthorDeclaration; modules: Partial<Record<OperationName, WriteModule>> }) {
   if (Object.keys(input).some(k => !['declaration','modules'].includes(k))) throw new Error('Unknown definition field');
   const allowed = ['create', 'publish', 'sync', 'import'] as const;
   const keys = Object.keys(input.modules);
   if (!keys.length || keys.some(k => !allowed.includes(k as OperationName))) throw new Error('Implement at least one supported module');
-  const capturedModules: Partial<Record<OperationName, WriteModule<Operations>>> = {};
+  const capturedModules: Partial<Record<OperationName, WriteModule>> = {};
   for (const key of keys) {
     const module = input.modules[key as OperationName];
     const stages = ['prepare', 'apply', 'verify'] as const;
     if (!module || ![Object.prototype, null].includes(Object.getPrototypeOf(module)) || Reflect.ownKeys(module).length !== stages.length) throw new Error(`Invalid module: ${key}`);
     const descriptors = Object.getOwnPropertyDescriptors(module);
     if (stages.some(stage => !descriptors[stage]?.enumerable || !('value' in descriptors[stage]) || typeof descriptors[stage].value !== 'function')) throw new Error(`Incomplete module: ${key}`);
-    capturedModules[key as OperationName] = Object.freeze({ prepare: descriptors.prepare.value!, apply: descriptors.apply.value!, verify: descriptors.verify.value! });
+    capturedModules[key as OperationName] = Object.freeze(Object.fromEntries(stages.map(stage => {
+      const implementation = descriptors[stage]!.value as (request: unknown, services: HostServices) => Promise<unknown>;
+      return [stage, (request: unknown, bridge: { request(frame: unknown): Promise<unknown> }) => implementation(request, createHostServices(bridge))];
+    }))) as unknown as WriteModule;
   }
   const declaration = input.declaration;
   if (Object.keys(declaration).some(k => !['id','packageVersion','mappingVersion','hostAPIVersion','contentTypes','authentication','networkOrigins'].includes(k)) || !declaration.id || !declaration.packageVersion || !declaration.mappingVersion || declaration.hostAPIVersion !== '1' || !['none','host-account'].includes(declaration.authentication) || !declaration.contentTypes.length) throw new Error('Invalid declaration');

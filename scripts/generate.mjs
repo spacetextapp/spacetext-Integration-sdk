@@ -53,7 +53,51 @@ function swift(node) {
   return name;
 }
 const root = swift(schema);
+const serviceRequest = swift(schema.$defs.HostServiceRequest);
+const serviceResponse = swift(schema.$defs.HostServiceResponse);
 const limits = schema['x-wireLimits'];
 await emit('src/protocol.generated.ts', await compile(schema, 'ProtocolEnvelope', { bannerComment: '', unreachableDefinitions: true, maxItems: 0 }));
 await emit('src/wire-limits.generated.ts', `export const wireLimits = ${JSON.stringify(limits)} as const;\n`);
-await emit('swift/Protocol.generated.swift', `import Foundation\nimport CoreFoundation\n\npublic enum ProtocolValidationError: Error { case invalidEnvelope }\npublic struct ValidatedEnvelope {\n    public let json: [String: Any]\n    public init(data: Data) throws {\n        guard data.count <= ${limits.maxBytes} else { throw ProtocolValidationError.invalidEnvelope }\n        let value = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])\n        func depth(_ value: Any) -> Int {\n            if let o = value as? [String: Any] { return 1 + (o.values.map(depth).max() ?? 0) }\n            if let a = value as? [Any] { return 1 + (a.map(depth).max() ?? 0) }\n            return 0\n        }\n        guard depth(value) <= ${limits.maxDepth}, ${root}(value), let object = value as? [String: Any] else { throw ProtocolValidationError.invalidEnvelope }\n        self.json = object\n    }\n}\n\n${functions.join('\n\n')}\n`);
+const wireSwift = `public enum ProtocolValidationError: Error { case invalidEnvelope, frameTooLarge }
+private func wireJSONObject(_ data: Data) throws -> Any {
+    guard data.count <= ${limits.maxBytes} else { throw ProtocolValidationError.frameTooLarge }
+    guard !data.starts(with: [0xef, 0xbb, 0xbf]), !data.contains(0), String(data: data, encoding: .utf8) != nil, !hasTrailingJSONComma(data) else { throw ProtocolValidationError.invalidEnvelope }
+    do { return try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) }
+    catch { throw ProtocolValidationError.invalidEnvelope }
+}
+private func hasTrailingJSONComma(_ data: Data) -> Bool {
+    var quoted = false
+    var escaped = false
+    var previous: UInt8 = 0
+    for byte in data {
+        if quoted {
+            if escaped { escaped = false }
+            else if byte == 92 { escaped = true }
+            else if byte == 34 { quoted = false; previous = byte }
+        } else {
+            if byte == 34 { quoted = true }
+            else if (byte == 93 || byte == 125) && previous == 44 { return true }
+            if byte != 32 && byte != 9 && byte != 10 && byte != 13 { previous = byte }
+        }
+    }
+    return false
+}
+`;
+await emit('swift/Protocol.generated.swift', `import Foundation\nimport CoreFoundation\n\n${wireSwift}\npublic struct ValidatedEnvelope {\n    public let json: [String: Any]\n    public init(data: Data) throws {\n        let value = try wireJSONObject(data)\n        func depth(_ value: Any) -> Int {\n            if let o = value as? [String: Any] { return 1 + (o.values.map(depth).max() ?? 0) }\n            if let a = value as? [Any] { return 1 + (a.map(depth).max() ?? 0) }\n            return 0\n        }\n        guard depth(value) <= ${limits.maxDepth}, ${root}(value), let object = value as? [String: Any] else { throw ProtocolValidationError.invalidEnvelope }\n        self.json = object\n    }\n}\n\n${serviceSwift('ValidatedHostServiceRequest', serviceRequest)}\n${serviceSwift('ValidatedHostServiceResponse', serviceResponse)}\n${functions.join('\n\n')}\n`);
+
+function serviceSwift(name, check) {
+  return `public struct ${name} {
+    public let json: [String: Any]
+    public init(data: Data) throws {
+        guard let object = try wireJSONObject(data) as? [String: Any], ${check}(object) else { throw ProtocolValidationError.invalidEnvelope }
+        if let chunk = object["bytes"] as? String {
+            guard let bytes = Data(base64Encoded: chunk), bytes.count <= 32768, bytes.base64EncodedString() == chunk else { throw ProtocolValidationError.invalidEnvelope }
+        }
+        self.json = object
+    }
+}
+`;
+}
+await emit('src/service-schema.generated.ts', `export const serviceSchema = ${JSON.stringify({ $defs: schema.$defs })} as const;\n`);
+
+await emit('src/service-types.generated.ts', await compile({ ...schema, oneOf:[{ $ref:'#/$defs/HostServiceRequest' },{ $ref:'#/$defs/HostServiceResponse' }] }, 'HostServiceEnvelope', { bannerComment:'', unreachableDefinitions:true, maxItems:0 }));
