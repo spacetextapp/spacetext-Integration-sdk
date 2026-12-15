@@ -3,3 +3,6 @@ export { defineIntegration } from './author.js';
 export type { IntegrationDeclaration, AuthorDeclaration, WriteModule, OperationName } from './author.js';
 
 export type { HostServices, HTTPInput, HTTPResult } from './host-services.js';
+
+export type { IntegrationProviders, ProviderName } from './providers.js';
+export type { ProviderDeclarations, ConfigurationDeclaration, ConfigurationField, AccountDeclaration, OAuth2Method, BearerTokenMethod, ProviderRequest, ProviderResponse, ConfigurationValidationRequest, ConfigurationValidationResult, AccountResolveRequest, AccountResolveResult, LocationsQueryRequest, LocationsQueryResult, RemoteReadRequest, RemoteReadResult } from './provider-types.generated.js';

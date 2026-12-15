@@ -8,10 +8,10 @@ import vm from 'node:vm';
 import { PNG } from 'pngjs';
 const directory = await realpath(await mkdtemp(join(tmpdir(),'space-author-consumer-')));
 const root = process.cwd();
-const report = { status: 'failed', steps: [], checks: [] };
+const report = { status: 'failed', steps: [], checks: [], providerInvocations: [] };
 function run(name, command, args, cwd = directory, expected = 0) {
   const result = spawnSync(command,args,{ cwd, encoding: 'utf8', timeout: 60000, maxBuffer: 1048576 });
-  report.steps.push({ name, exitCode: result.status, signal: result.signal });
+  report.steps.push({ name, exitCode: result.status, signal: result.signal, expected: expected === 0 ? 'success' : 'rejected' });
   assert.ok(expected === 0 ? result.status === 0 : result.status !== null && result.status !== 0, `${name}: ${result.stdout}\n${result.stderr}`);
   return result;
 }
@@ -20,6 +20,9 @@ try {
   const packed = JSON.parse(run('SDK tarball','npm',['pack','--ignore-scripts','--json','--pack-destination',directory],root).stdout)[0];
   const tarball = join(directory,packed.filename);
   report.tarballSHA256 = hash(await readFile(tarball));
+  await mkdir(join(root,'.build/provider-evidence'),{recursive:true});
+  report.tarballPath = join(root,'.build/provider-evidence',`${report.tarballSHA256}.tgz`);
+  await writeFile(report.tarballPath,await readFile(tarball));
   await writeFile(join(directory,'package.json'),'{"private":true,"type":"module"}');
   run('production-only independent install','npm',['install','--omit=dev','--ignore-scripts','--no-audit','--no-fund',tarball]);
   const cli = join(directory,'node_modules/.bin/space-integration');
@@ -149,6 +152,45 @@ for i in z.infolist():
     await symlink(directory,join(project,'dist'));
     await command(`${language} reject output symlink`,['build'],project,1);
     await rm(join(project,'dist'));
+  }
+  for (const language of ['typescript','javascript']) {
+    const project = join(directory,`providers-${language}`);
+    run(`provider create ${language}`,cli,['create',project,`--${language}`]);
+    const path = join(project,'src',`index.${language === 'typescript' ? 'ts' : 'js'}`);
+    const original = await readFile(path,'utf8');
+    const declarationSource = original.replace("authentication: 'none'", "authentication: 'host-account', account:{methods:[{id:'token',kind:'bearer-token',label:'Token'}]}").replace("networkOrigins: [],", "networkOrigins: [], configuration: {fields:[{id:'folder',role:'location',kind:'location',label:'Folder',required:true}]},");
+    assert.notEqual(declarationSource,original,'Template origin insertion anchor');
+    const providerSource = declarationSource.replace('  modules: {', `  providers: {
+    account: {async resolve() {return {status:'connected',subjectID:'subject',displayName:'Account'};}},
+    configuration: {async validate() {return {errors:[]};}},
+    locations: {async query() {return {items:[{id:'root',name:'Root',expandable:false,selectable:true}]};}},
+    remote: {async read(request, services) {await services.checkCancelled(); return {status:'unavailable',reason:'not-found'};}},
+  },
+  modules: {`);
+    await writeFile(path,providerSource);
+    for (const operation of ['check','build','pack']) run(`provider ${language} ${operation}`,cli,[operation],project);
+    const metadata = JSON.parse(await readFile(join(project,'dist/integration.json')));
+    assert.deepEqual(metadata.capabilities,['publish']);
+    assert.deepEqual(metadata.providers,['account.resolve','configuration.validate','locations.query','remote.read']);
+    assert.equal(metadata.configuration.fields[0].kind,'location');
+    const context = vm.createContext({});
+    vm.runInContext(await readFile(join(project,'dist/integration.js'),'utf8'),context);
+    const query={protocolVersion:'1',hostAPIVersion:'1',requestID:'query',generation:1,installationID:'installation',installationGeneration:1,integrationID:metadata.id,packageVersion:metadata.packageVersion,deadlineEpochMilliseconds:100,cancellationID:'cancel',capabilityReferences:[],provider:'remote.read',payload:{accountID:'account',targetID:'remote',values:[]}};
+    let cancellationCalls=0;
+    const result=await context.SpaceIntegration.default.providers.remote.read(query,{async request(frame){assert.equal(frame.service,'checkCancelled');cancellationCalls++;return {status:'ok',service:frame.service};}});
+    assert.equal(result.reason,'not-found');assert.equal(cancellationCalls,1);
+    assert.equal((await context.SpaceIntegration.default.providers.account.resolve({...query,provider:'account.resolve',payload:{accountID:'account',methodID:'token'}},{})).subjectID,'subject');
+    assert.equal((await context.SpaceIntegration.default.providers.configuration.validate({...query,provider:'configuration.validate',payload:{accountID:'account',values:[]}},{})).errors.length,0);
+    assert.equal((await context.SpaceIntegration.default.providers.locations.query({...query,provider:'locations.query',payload:{accountID:'account',fieldID:'folder',values:[]}},{})).items[0].id,'root');
+    report.providerInvocations.push({language,methods:['account.resolve','configuration.validate','locations.query','remote.read']});
+    for(const [name,source] of [
+      ['missing method',providerSource.replace('async read(request, services)','async wrong(request, services)')],
+      ['unknown provider',providerSource.replace('remote: {','router: {')],
+      ['getter',providerSource.replace('remote: {','get remote() { return {')],
+      ['secret declaration',providerSource.replace("kind:'bearer-token',label:'Token'", "kind:'bearer-token',label:'Token',token:'secret'")],
+      ['bad field dependency',providerSource.replace("id:'folder',", "id:'folder',dependsOn:['unknown'],")],
+    ]) {await writeFile(path,source);const rejected=run(`provider ${language} rejects ${name}`,cli,['check'],project,1);if(name==='secret declaration'){assert.equal((source.match(/account:\s*{\s*methods:/g) ?? []).length,1);assert.match(rejected.stderr,/Invalid provider declarations/);assert.doesNotMatch(rejected.stderr,/Duplicate/);}}
+    report.checks.push(`${language}: optional providers from actual methods, static CLI and neutral bundle service invocation`);
   }
   report.status = 'passed';
 } finally {

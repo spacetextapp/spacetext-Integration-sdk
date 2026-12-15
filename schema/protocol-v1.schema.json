@@ -1345,6 +1345,1317 @@
           "additionalProperties": false
         }
       ]
+    },
+    "FieldOption": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "TextField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "title",
+            "location",
+            "mode",
+            "resource-policy",
+            "alias",
+            "extension"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "kind": {
+          "const": "text"
+        },
+        "default": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "label",
+        "required",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "UrlField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "title",
+            "location",
+            "mode",
+            "resource-policy",
+            "alias",
+            "extension"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "kind": {
+          "const": "url"
+        },
+        "default": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "label",
+        "required",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "ChoiceField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "title",
+            "location",
+            "mode",
+            "resource-policy",
+            "alias",
+            "extension"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "kind": {
+          "const": "choice"
+        },
+        "default": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FieldOption"
+          },
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "label",
+        "required",
+        "kind",
+        "options"
+      ],
+      "additionalProperties": false
+    },
+    "BooleanField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "title",
+            "location",
+            "mode",
+            "resource-policy",
+            "alias",
+            "extension"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "kind": {
+          "const": "boolean"
+        },
+        "default": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "label",
+        "required",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "LocationField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "title",
+            "location",
+            "mode",
+            "resource-policy",
+            "alias",
+            "extension"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "kind": {
+          "const": "location"
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "label",
+        "required",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "ConfigurationField": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TextField"
+        },
+        {
+          "$ref": "#/$defs/UrlField"
+        },
+        {
+          "$ref": "#/$defs/ChoiceField"
+        },
+        {
+          "$ref": "#/$defs/BooleanField"
+        },
+        {
+          "$ref": "#/$defs/LocationField"
+        }
+      ]
+    },
+    "ConfigurationDeclaration": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConfigurationField"
+          },
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "fields"
+      ],
+      "additionalProperties": false
+    },
+    "BearerTokenMethod": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "kind": {
+          "const": "bearer-token"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "OAuth2Method": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "kind": {
+          "const": "oauth2"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "authorizationEndpoint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "tokenEndpoint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "refreshEndpoint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "maxItems": 32
+        },
+        "tokenRequestEncoding": {
+          "type": "string",
+          "enum": [
+            "form",
+            "json"
+          ]
+        },
+        "clientAuthentication": {
+          "type": "string",
+          "enum": [
+            "none",
+            "body",
+            "basic"
+          ]
+        },
+        "pkce": {
+          "const": "S256"
+        },
+        "clientConfiguration": {
+          "type": "string",
+          "enum": [
+            "public-client",
+            "user-application"
+          ]
+        },
+        "clientID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "authorizationEndpoint",
+        "tokenEndpoint",
+        "scopes",
+        "tokenRequestEncoding",
+        "clientAuthentication",
+        "pkce",
+        "clientConfiguration"
+      ],
+      "additionalProperties": false
+    },
+    "AccountDeclaration": {
+      "type": "object",
+      "properties": {
+        "methods": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/BearerTokenMethod"
+              },
+              {
+                "$ref": "#/$defs/OAuth2Method"
+              }
+            ]
+          },
+          "maxItems": 8
+        }
+      },
+      "required": [
+        "methods"
+      ],
+      "additionalProperties": false
+    },
+    "ConfigurationValue": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "fieldID": {
+              "$ref": "#/$defs/Identity"
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
+          "required": [
+            "fieldID",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fieldID": {
+              "$ref": "#/$defs/Identity"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "fieldID",
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "FieldError": {
+      "type": "object",
+      "properties": {
+        "fieldID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "required",
+            "invalid",
+            "unavailable",
+            "permission-denied"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        }
+      },
+      "required": [
+        "fieldID",
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "ConfigurationValidationInput": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConfigurationValue"
+          },
+          "maxItems": 32
+        },
+        "accountID": {
+          "$ref": "#/$defs/Identity"
+        }
+      },
+      "required": [
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "ConfigurationValidationResult": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FieldError"
+          },
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "errors"
+      ],
+      "additionalProperties": false
+    },
+    "AccountResolveInput": {
+      "type": "object",
+      "properties": {
+        "accountID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "methodID": {
+          "$ref": "#/$defs/Identity"
+        }
+      },
+      "required": [
+        "accountID",
+        "methodID"
+      ],
+      "additionalProperties": false
+    },
+    "AccountConnected": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "connected"
+        },
+        "subjectID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "status",
+        "subjectID",
+        "displayName"
+      ],
+      "additionalProperties": false
+    },
+    "ProviderUnavailable": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "unavailable"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "not-found",
+            "permission-denied",
+            "authentication-required",
+            "unsupported",
+            "changed"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "AccountResolveResult": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/AccountConnected"
+        },
+        {
+          "$ref": "#/$defs/ProviderUnavailable"
+        }
+      ]
+    },
+    "LocationsQueryInput": {
+      "type": "object",
+      "properties": {
+        "fieldID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConfigurationValue"
+          },
+          "maxItems": 32
+        },
+        "accountID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "search": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "parentID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "fieldID",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "LocationItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "expandable": {
+          "type": "boolean"
+        },
+        "selectable": {
+          "type": "boolean"
+        },
+        "unavailableReason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "expandable",
+        "selectable"
+      ],
+      "additionalProperties": false
+    },
+    "LocationsQueryResult": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LocationItem"
+          },
+          "maxItems": 100
+        },
+        "nextCursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "RemoteReadInput": {
+      "type": "object",
+      "properties": {
+        "targetID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConfigurationValue"
+          },
+          "maxItems": 32
+        },
+        "accountID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "expectedRevision": {
+          "$ref": "#/$defs/Version"
+        }
+      },
+      "required": [
+        "targetID",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "RemoteReadSnapshot": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "snapshot"
+        },
+        "remoteID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "revision": {
+          "$ref": "#/$defs/Version"
+        },
+        "content": {
+          "$ref": "#/$defs/ContentHandle"
+        }
+      },
+      "required": [
+        "status",
+        "remoteID",
+        "revision",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "RemoteReadResult": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RemoteReadSnapshot"
+        },
+        {
+          "$ref": "#/$defs/ProviderUnavailable"
+        }
+      ]
+    },
+    "ConfigurationValidationRequest": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": "1"
+        },
+        "hostAPIVersion": {
+          "const": "1"
+        },
+        "requestID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "installationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "installationGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "provider": {
+          "const": "configuration.validate"
+        },
+        "payload": {
+          "$ref": "#/$defs/ConfigurationValidationInput"
+        },
+        "deadlineEpochMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cancellationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "capabilityReferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "hostAPIVersion",
+        "requestID",
+        "generation",
+        "installationID",
+        "installationGeneration",
+        "integrationID",
+        "packageVersion",
+        "provider",
+        "payload",
+        "deadlineEpochMilliseconds",
+        "cancellationID",
+        "capabilityReferences"
+      ],
+      "additionalProperties": false
+    },
+    "ConfigurationValidationResponse": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": "1"
+        },
+        "hostAPIVersion": {
+          "const": "1"
+        },
+        "requestID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "installationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "installationGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "provider": {
+          "const": "configuration.validate"
+        },
+        "payload": {
+          "$ref": "#/$defs/ConfigurationValidationResult"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "hostAPIVersion",
+        "requestID",
+        "generation",
+        "installationID",
+        "installationGeneration",
+        "integrationID",
+        "packageVersion",
+        "provider",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "AccountResolveRequest": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": "1"
+        },
+        "hostAPIVersion": {
+          "const": "1"
+        },
+        "requestID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "installationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "installationGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "provider": {
+          "const": "account.resolve"
+        },
+        "payload": {
+          "$ref": "#/$defs/AccountResolveInput"
+        },
+        "deadlineEpochMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cancellationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "capabilityReferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "hostAPIVersion",
+        "requestID",
+        "generation",
+        "installationID",
+        "installationGeneration",
+        "integrationID",
+        "packageVersion",
+        "provider",
+        "payload",
+        "deadlineEpochMilliseconds",
+        "cancellationID",
+        "capabilityReferences"
+      ],
+      "additionalProperties": false
+    },
+    "AccountResolveResponse": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": "1"
+        },
+        "hostAPIVersion": {
+          "const": "1"
+        },
+        "requestID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "installationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "installationGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "provider": {
+          "const": "account.resolve"
+        },
+        "payload": {
+          "$ref": "#/$defs/AccountResolveResult"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "hostAPIVersion",
+        "requestID",
+        "generation",
+        "installationID",
+        "installationGeneration",
+        "integrationID",
+        "packageVersion",
+        "provider",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "LocationsQueryRequest": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": "1"
+        },
+        "hostAPIVersion": {
+          "const": "1"
+        },
+        "requestID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "installationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "installationGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "provider": {
+          "const": "locations.query"
+        },
+        "payload": {
+          "$ref": "#/$defs/LocationsQueryInput"
+        },
+        "deadlineEpochMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cancellationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "capabilityReferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "hostAPIVersion",
+        "requestID",
+        "generation",
+        "installationID",
+        "installationGeneration",
+        "integrationID",
+        "packageVersion",
+        "provider",
+        "payload",
+        "deadlineEpochMilliseconds",
+        "cancellationID",
+        "capabilityReferences"
+      ],
+      "additionalProperties": false
+    },
+    "LocationsQueryResponse": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": "1"
+        },
+        "hostAPIVersion": {
+          "const": "1"
+        },
+        "requestID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "installationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "installationGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "provider": {
+          "const": "locations.query"
+        },
+        "payload": {
+          "$ref": "#/$defs/LocationsQueryResult"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "hostAPIVersion",
+        "requestID",
+        "generation",
+        "installationID",
+        "installationGeneration",
+        "integrationID",
+        "packageVersion",
+        "provider",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "RemoteReadRequest": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": "1"
+        },
+        "hostAPIVersion": {
+          "const": "1"
+        },
+        "requestID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "installationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "installationGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "provider": {
+          "const": "remote.read"
+        },
+        "payload": {
+          "$ref": "#/$defs/RemoteReadInput"
+        },
+        "deadlineEpochMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cancellationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "capabilityReferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "hostAPIVersion",
+        "requestID",
+        "generation",
+        "installationID",
+        "installationGeneration",
+        "integrationID",
+        "packageVersion",
+        "provider",
+        "payload",
+        "deadlineEpochMilliseconds",
+        "cancellationID",
+        "capabilityReferences"
+      ],
+      "additionalProperties": false
+    },
+    "RemoteReadResponse": {
+      "type": "object",
+      "properties": {
+        "protocolVersion": {
+          "const": "1"
+        },
+        "hostAPIVersion": {
+          "const": "1"
+        },
+        "requestID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "installationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "installationGeneration": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "integrationID": {
+          "$ref": "#/$defs/Identity"
+        },
+        "packageVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "provider": {
+          "const": "remote.read"
+        },
+        "payload": {
+          "$ref": "#/$defs/RemoteReadResult"
+        }
+      },
+      "required": [
+        "protocolVersion",
+        "hostAPIVersion",
+        "requestID",
+        "generation",
+        "installationID",
+        "installationGeneration",
+        "integrationID",
+        "packageVersion",
+        "provider",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "ProviderRequest": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ConfigurationValidationRequest"
+        },
+        {
+          "$ref": "#/$defs/AccountResolveRequest"
+        },
+        {
+          "$ref": "#/$defs/LocationsQueryRequest"
+        },
+        {
+          "$ref": "#/$defs/RemoteReadRequest"
+        }
+      ]
+    },
+    "ProviderResponse": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ConfigurationValidationResponse"
+        },
+        {
+          "$ref": "#/$defs/AccountResolveResponse"
+        },
+        {
+          "$ref": "#/$defs/LocationsQueryResponse"
+        },
+        {
+          "$ref": "#/$defs/RemoteReadResponse"
+        }
+      ]
+    },
+    "ProviderDeclarations": {
+      "type": "object",
+      "properties": {
+        "authentication": {
+          "type": "string",
+          "enum": [
+            "none",
+            "host-account"
+          ]
+        },
+        "networkOrigins": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "configuration": {
+          "$ref": "#/$defs/ConfigurationDeclaration"
+        },
+        "account": {
+          "$ref": "#/$defs/AccountDeclaration"
+        }
+      },
+      "required": [
+        "authentication",
+        "networkOrigins"
+      ],
+      "additionalProperties": false
     }
   }
 }

@@ -140,6 +140,467 @@
           }
         }
       }
+    },
+    "configuration": {
+      "$ref": "#/$defs/ConfigurationDeclaration"
+    },
+    "account": {
+      "$ref": "#/$defs/AccountDeclaration"
+    },
+    "providers": {
+      "type": "array",
+      "maxItems": 4,
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "configuration.validate",
+          "account.resolve",
+          "locations.query",
+          "remote.read"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "ConfigurationDeclaration": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConfigurationField"
+          },
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "fields"
+      ],
+      "additionalProperties": false
+    },
+    "ConfigurationField": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TextField"
+        },
+        {
+          "$ref": "#/$defs/UrlField"
+        },
+        {
+          "$ref": "#/$defs/ChoiceField"
+        },
+        {
+          "$ref": "#/$defs/BooleanField"
+        },
+        {
+          "$ref": "#/$defs/LocationField"
+        }
+      ]
+    },
+    "TextField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "title",
+            "location",
+            "mode",
+            "resource-policy",
+            "alias",
+            "extension"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "kind": {
+          "const": "text"
+        },
+        "default": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "label",
+        "required",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "Identity": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "UrlField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "title",
+            "location",
+            "mode",
+            "resource-policy",
+            "alias",
+            "extension"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "kind": {
+          "const": "url"
+        },
+        "default": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "label",
+        "required",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "ChoiceField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "title",
+            "location",
+            "mode",
+            "resource-policy",
+            "alias",
+            "extension"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "kind": {
+          "const": "choice"
+        },
+        "default": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FieldOption"
+          },
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "label",
+        "required",
+        "kind",
+        "options"
+      ],
+      "additionalProperties": false
+    },
+    "FieldOption": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "BooleanField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "title",
+            "location",
+            "mode",
+            "resource-policy",
+            "alias",
+            "extension"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "kind": {
+          "const": "boolean"
+        },
+        "default": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "label",
+        "required",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "LocationField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "title",
+            "location",
+            "mode",
+            "resource-policy",
+            "alias",
+            "extension"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identity"
+          },
+          "maxItems": 32
+        },
+        "kind": {
+          "const": "location"
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "label",
+        "required",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "AccountDeclaration": {
+      "type": "object",
+      "properties": {
+        "methods": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/BearerTokenMethod"
+              },
+              {
+                "$ref": "#/$defs/OAuth2Method"
+              }
+            ]
+          },
+          "maxItems": 8
+        }
+      },
+      "required": [
+        "methods"
+      ],
+      "additionalProperties": false
+    },
+    "BearerTokenMethod": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "kind": {
+          "const": "bearer-token"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "OAuth2Method": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "kind": {
+          "const": "oauth2"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "authorizationEndpoint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "tokenEndpoint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "refreshEndpoint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "maxItems": 32
+        },
+        "tokenRequestEncoding": {
+          "type": "string",
+          "enum": [
+            "form",
+            "json"
+          ]
+        },
+        "clientAuthentication": {
+          "type": "string",
+          "enum": [
+            "none",
+            "body",
+            "basic"
+          ]
+        },
+        "pkce": {
+          "const": "S256"
+        },
+        "clientConfiguration": {
+          "type": "string",
+          "enum": [
+            "public-client",
+            "user-application"
+          ]
+        },
+        "clientID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "authorizationEndpoint",
+        "tokenEndpoint",
+        "scopes",
+        "tokenRequestEncoding",
+        "clientAuthentication",
+        "pkce",
+        "clientConfiguration"
+      ],
+      "additionalProperties": false
     }
   }
 }

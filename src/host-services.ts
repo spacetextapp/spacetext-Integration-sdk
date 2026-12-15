@@ -115,9 +115,13 @@ function validate(node: Node, value: unknown, depth = 0): boolean {
     return Object.keys(object).every(key => Object.hasOwn(node.properties!, key)) && node.required!.every(key => Object.hasOwn(object, key)) && Object.entries(object).every(([key, child]) => validate(node.properties![key]!, child, depth + 1));
   }
   if (node.type === 'array') return Array.isArray(value) && value.length <= node.maxItems! && value.every(child => validate(node.items!, child, depth + 1));
+  if (node.type === 'boolean') return typeof value === 'boolean';
   if (node.type === 'integer') return typeof value === 'number' && Number.isSafeInteger(value) && value >= node.minimum! && value <= node.maximum!;
   if (typeof value !== 'string') return false;
   return node.enum ? node.enum.includes(value) : scalarCountWithin(value, node.minLength!, node.maxLength!);
+}
+export function validateProtocolValue(definition: string, value: unknown): boolean {
+  return Object.hasOwn(definitions, definition) && validate(definitions[definition]!, value);
 }
 // 帧的字节规则不用于文档解码；文档仍保留自身 BOM 和合法 NUL。
 export function decodeWireUTF8(input: string | Uint8Array): string {

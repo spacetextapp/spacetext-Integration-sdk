@@ -1,0 +1,224 @@
+[
+  {
+    "name": "configuration.validate request",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"configuration.validate\",\"payload\":{\"values\":[{\"fieldID\":\"enabled\",\"value\":true}]},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[]}",
+    "valid": true
+  },
+  {
+    "name": "configuration.validate response",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"configuration.validate\",\"payload\":{\"errors\":[{\"fieldID\":\"title\",\"code\":\"required\",\"message\":\"Enter a title\"}]}}",
+    "valid": true
+  },
+  {
+    "name": "configuration.validate secret rejected",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"configuration.validate\",\"payload\":{\"values\":[{\"fieldID\":\"enabled\",\"value\":true}]},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[],\"accessToken\":\"secret\"}",
+    "valid": false
+  },
+  {
+    "name": "configuration.validate unknown payload rejected",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"configuration.validate\",\"payload\":{\"errors\":[{\"fieldID\":\"title\",\"code\":\"required\",\"message\":\"Enter a title\"}],\"callback\":\"route\"}}",
+    "valid": false
+  },
+  {
+    "name": "configuration.validate missing generation rejected",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"configuration.validate\",\"payload\":{\"values\":[{\"fieldID\":\"enabled\",\"value\":true}]},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[]}",
+    "valid": false
+  },
+  {
+    "name": "configuration.validate boolean generation rejected",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":true,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"configuration.validate\",\"payload\":{\"errors\":[{\"fieldID\":\"title\",\"code\":\"required\",\"message\":\"Enter a title\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "configuration.validate unsafe installation generation",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":9007199254740992,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"configuration.validate\",\"payload\":{\"values\":[{\"fieldID\":\"enabled\",\"value\":true}]},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[]}",
+    "valid": false
+  },
+  {
+    "name": "configuration.validate unavailable",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"configuration.validate\",\"payload\":{\"status\":\"unavailable\",\"reason\":\"permission-denied\"}}",
+    "valid": false
+  },
+  {
+    "name": "account.resolve request",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"account.resolve\",\"payload\":{\"accountID\":\"host-account-1\",\"methodID\":\"oauth\"},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[]}",
+    "valid": true
+  },
+  {
+    "name": "account.resolve response",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"account.resolve\",\"payload\":{\"status\":\"connected\",\"subjectID\":\"subject\",\"displayName\":\"Example\"}}",
+    "valid": true
+  },
+  {
+    "name": "account.resolve secret rejected",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"account.resolve\",\"payload\":{\"accountID\":\"host-account-1\",\"methodID\":\"oauth\"},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[],\"accessToken\":\"secret\"}",
+    "valid": false
+  },
+  {
+    "name": "account.resolve unknown payload rejected",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"account.resolve\",\"payload\":{\"status\":\"connected\",\"subjectID\":\"subject\",\"displayName\":\"Example\",\"callback\":\"route\"}}",
+    "valid": false
+  },
+  {
+    "name": "account.resolve missing generation rejected",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"account.resolve\",\"payload\":{\"accountID\":\"host-account-1\",\"methodID\":\"oauth\"},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[]}",
+    "valid": false
+  },
+  {
+    "name": "account.resolve boolean generation rejected",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":true,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"account.resolve\",\"payload\":{\"status\":\"connected\",\"subjectID\":\"subject\",\"displayName\":\"Example\"}}",
+    "valid": false
+  },
+  {
+    "name": "account.resolve unsafe installation generation",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":9007199254740992,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"account.resolve\",\"payload\":{\"accountID\":\"host-account-1\",\"methodID\":\"oauth\"},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[]}",
+    "valid": false
+  },
+  {
+    "name": "account.resolve unavailable",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"account.resolve\",\"payload\":{\"status\":\"unavailable\",\"reason\":\"permission-denied\"}}",
+    "valid": true
+  },
+  {
+    "name": "locations.query request",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"locations.query\",\"payload\":{\"fieldID\":\"folder\",\"values\":[],\"search\":\"\\u6587\\u6863\",\"cursor\":\"page-2\"},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[]}",
+    "valid": true
+  },
+  {
+    "name": "locations.query response",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"locations.query\",\"payload\":{\"items\":[{\"id\":\"root\",\"name\":\"Root\",\"expandable\":true,\"selectable\":false,\"unavailableReason\":\"Choose a child\"}],\"nextCursor\":\"next\"}}",
+    "valid": true
+  },
+  {
+    "name": "locations.query secret rejected",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"locations.query\",\"payload\":{\"fieldID\":\"folder\",\"values\":[],\"search\":\"\\u6587\\u6863\",\"cursor\":\"page-2\"},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[],\"accessToken\":\"secret\"}",
+    "valid": false
+  },
+  {
+    "name": "locations.query unknown payload rejected",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"locations.query\",\"payload\":{\"items\":[{\"id\":\"root\",\"name\":\"Root\",\"expandable\":true,\"selectable\":false,\"unavailableReason\":\"Choose a child\"}],\"nextCursor\":\"next\",\"callback\":\"route\"}}",
+    "valid": false
+  },
+  {
+    "name": "locations.query missing generation rejected",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"locations.query\",\"payload\":{\"fieldID\":\"folder\",\"values\":[],\"search\":\"\\u6587\\u6863\",\"cursor\":\"page-2\"},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[]}",
+    "valid": false
+  },
+  {
+    "name": "locations.query boolean generation rejected",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":true,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"locations.query\",\"payload\":{\"items\":[{\"id\":\"root\",\"name\":\"Root\",\"expandable\":true,\"selectable\":false,\"unavailableReason\":\"Choose a child\"}],\"nextCursor\":\"next\"}}",
+    "valid": false
+  },
+  {
+    "name": "locations.query unsafe installation generation",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":9007199254740992,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"locations.query\",\"payload\":{\"fieldID\":\"folder\",\"values\":[],\"search\":\"\\u6587\\u6863\",\"cursor\":\"page-2\"},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[]}",
+    "valid": false
+  },
+  {
+    "name": "locations.query unavailable",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"locations.query\",\"payload\":{\"status\":\"unavailable\",\"reason\":\"permission-denied\"}}",
+    "valid": false
+  },
+  {
+    "name": "remote.read request",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"remote.read\",\"payload\":{\"targetID\":\"9007199254740993\",\"values\":[],\"expectedRevision\":\"r1\"},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[]}",
+    "valid": true
+  },
+  {
+    "name": "remote.read response",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"remote.read\",\"payload\":{\"status\":\"snapshot\",\"remoteID\":\"9007199254740993\",\"revision\":\"r1\",\"content\":{\"handle\":\"readback\",\"digest\":\"digest\",\"revision\":\"r1\"}}}",
+    "valid": true
+  },
+  {
+    "name": "remote.read secret rejected",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"remote.read\",\"payload\":{\"targetID\":\"9007199254740993\",\"values\":[],\"expectedRevision\":\"r1\"},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[],\"accessToken\":\"secret\"}",
+    "valid": false
+  },
+  {
+    "name": "remote.read unknown payload rejected",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"remote.read\",\"payload\":{\"status\":\"snapshot\",\"remoteID\":\"9007199254740993\",\"revision\":\"r1\",\"content\":{\"handle\":\"readback\",\"digest\":\"digest\",\"revision\":\"r1\"},\"callback\":\"route\"}}",
+    "valid": false
+  },
+  {
+    "name": "remote.read missing generation rejected",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"remote.read\",\"payload\":{\"targetID\":\"9007199254740993\",\"values\":[],\"expectedRevision\":\"r1\"},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[]}",
+    "valid": false
+  },
+  {
+    "name": "remote.read boolean generation rejected",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":true,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"remote.read\",\"payload\":{\"status\":\"snapshot\",\"remoteID\":\"9007199254740993\",\"revision\":\"r1\",\"content\":{\"handle\":\"readback\",\"digest\":\"digest\",\"revision\":\"r1\"}}}",
+    "valid": false
+  },
+  {
+    "name": "remote.read unsafe installation generation",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":9007199254740992,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"remote.read\",\"payload\":{\"targetID\":\"9007199254740993\",\"values\":[],\"expectedRevision\":\"r1\"},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[]}",
+    "valid": false
+  },
+  {
+    "name": "remote.read unavailable",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"remote.read\",\"payload\":{\"status\":\"unavailable\",\"reason\":\"permission-denied\"}}",
+    "valid": true
+  },
+  {
+    "name": "bounded location page",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"locations.query\",\"payload\":{\"items\":[{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true},{\"id\":\"x\",\"name\":\"x\",\"expandable\":false,\"selectable\":true}]}}",
+    "valid": false
+  },
+  {
+    "name": "wrong read content",
+    "kind": "response",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"remote.read\",\"payload\":{\"status\":\"snapshot\",\"remoteID\":\"9007199254740993\",\"revision\":\"r1\",\"content\":{\"path\":\"/tmp/file\"}}}",
+    "valid": false
+  },
+  {
+    "name": "configuration string limit",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"configuration.validate\",\"payload\":{\"values\":[{\"fieldID\":\"title\",\"value\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}]},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"c\",\"capabilityReferences\":[]}",
+    "valid": false
+  },
+  {
+    "name": "negative generation",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":-1,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"remote.read\",\"payload\":{\"targetID\":\"9007199254740993\",\"values\":[],\"expectedRevision\":\"r1\"},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[]}",
+    "valid": false
+  },
+  {
+    "name": "unknown provider",
+    "kind": "request",
+    "json": "{\"protocolVersion\":\"1\",\"hostAPIVersion\":\"1\",\"requestID\":\"query-1\",\"generation\":2,\"installationID\":\"installation-1\",\"installationGeneration\":3,\"integrationID\":\"example.query\",\"packageVersion\":\"1\",\"provider\":\"navigate\",\"payload\":{\"targetID\":\"9007199254740993\",\"values\":[],\"expectedRevision\":\"r1\"},\"deadlineEpochMilliseconds\":1000,\"cancellationID\":\"cancel\",\"capabilityReferences\":[]}",
+    "valid": false
+  }
+]

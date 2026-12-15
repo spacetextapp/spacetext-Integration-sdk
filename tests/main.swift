@@ -49,3 +49,47 @@ for fixture in rawCases {
 }
 if failures > 0 { exit(1) }
 print("Swift raw wire fixtures: \(rawCases.count) passed")
+
+let providerURL = URL(fileURLWithPath: CommandLine.arguments[1]).deletingLastPathComponent().appendingPathComponent("providers.json")
+let providerCases = try JSONSerialization.jsonObject(with: Data(contentsOf: providerURL)) as! [[String: Any]]
+for fixture in providerCases {
+    let input = Data((fixture["json"] as! String).utf8)
+    let accepted: Bool
+    do {
+        if fixture["kind"] as! String == "request" { _ = try ValidatedProviderRequest(data: input) }
+        else { _ = try ValidatedProviderResponse(data: input) }
+        accepted = true
+    } catch { accepted = false }
+    if accepted != fixture["valid"] as! Bool { print("FAIL provider: \(fixture["name"]!)"); failures += 1 }
+    if (try? ValidatedEnvelope(data: input)) != nil || (try? ValidatedHostServiceRequest(data: input)) != nil || (try? ValidatedHostServiceResponse(data: input)) != nil { failures += 1 }
+}
+if failures > 0 { exit(1) }
+print("Swift provider fixtures: \(providerCases.count) passed")
+
+let declarationURL = URL(fileURLWithPath: CommandLine.arguments[1]).deletingLastPathComponent().appendingPathComponent("provider-declarations.json")
+let declarationCases = try JSONSerialization.jsonObject(with: Data(contentsOf: declarationURL)) as! [[String: Any]]
+for fixture in declarationCases {
+    let input = Data((fixture["json"] as! String).utf8)
+    let accepted: Bool
+    do {
+        let declaration = try JSONSerialization.jsonObject(with: input)
+        let kind = fixture["kind"] as! String
+        let context: [String: Any] = ["authentication": kind == "account" ? "host-account" : "none", "networkOrigins": [], kind: declaration]
+        _ = try ValidatedProviderDeclarations(data: JSONSerialization.data(withJSONObject: context))
+        accepted = true
+    } catch { accepted = false }
+    if accepted != fixture["valid"] as! Bool { print("FAIL declaration: \(fixture["name"]!)"); failures += 1 }
+}
+if failures > 0 { exit(1) }
+print("Swift provider declaration fixtures: \(declarationCases.count) passed")
+
+let semanticURL = URL(fileURLWithPath: CommandLine.arguments[1]).deletingLastPathComponent().appendingPathComponent("provider-declaration-semantics.json")
+let semanticCases = try JSONSerialization.jsonObject(with: Data(contentsOf: semanticURL)) as! [[String: Any]]
+for fixture in semanticCases {
+    let accepted: Bool
+    do { _ = try ValidatedProviderDeclarations(data: Data((fixture["json"] as! String).utf8)); accepted = true }
+    catch { accepted = false }
+    if accepted != fixture["valid"] as! Bool { print("FAIL declaration semantics: \(fixture["name"]!)"); failures += 1 }
+}
+if failures > 0 { exit(1) }
+print("Swift provider semantic fixtures: \(semanticCases.count) passed")

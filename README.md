@@ -85,3 +85,61 @@ build 和 pack 都先完整生成新结果再替换自身产物；检查失败�
 `make test-swift` 单独运行现有 Swift 协议夹具入口；用于 Node 预期红测导致 `make test` 尚未收集 Swift 用例时留存独立结果。`make test` 的完整执行顺序保持不变。
 
 帧仅接受严格 UTF8 与 JSON 语法，拒绝 UTF16/32、帧首 BOM、raw NUL、非法编码及对象/数组尾逗号；JSON 字符串中的合法转义仍按 schema 校验。Node 协议入口可直接接收 `Uint8Array`，不能先用替换非法字节的字符串转换。文档内容的 BOM、NUL 与 Unicode 不适用帧限制，仍由内容 codec 保真处理。
+
+## 标准配置与独立查询
+
+固定目标的最小 publish 不需要配置或提供者，原有模板保持不变。需要原生配置表单、账号身份、位置列表或独立读取时，在同一个 `defineIntegration` 入口按需增加声明和实际方法：
+
+```ts
+export default defineIntegration({
+  declaration: {
+    id: 'example.documents', mappingVersion: '1', contentTypes: ['text/plain'],
+    authentication: 'none', networkOrigins: [],
+    configuration: { fields: [
+      { id: 'folder', role: 'location', kind: 'location', label: 'Folder', required: true },
+    ] },
+  },
+  providers: {
+    locations: {
+      async query(request, services) {
+        await services.checkCancelled();
+        return { items: [{ id: 'root', name: 'Root', expandable: false, selectable: true }] };
+      },
+    },
+  },
+  modules: {
+    publish: {
+      async prepare() { return { status: 'blocked', code: 'unsupported', reason: 'Configure a platform adapter' }; },
+      async apply(request) { return { status: 'not-written', operationID: request.operationID, reason: 'Not configured' }; },
+      async verify() { return { originalOperation: 'unknown', currentTarget: 'unknown' }; },
+    },
+  },
+});
+```
+
+字段类型为 `text`、`url`、`choice`、`boolean`、`location`；公共字段含稳定 `id`、`role`、`label`、`required` 和可选 `dependsOn`。`role` 取 title、location、mode、resource-policy、alias、extension，宿主复用对应原生语义，不接受布局、控件、路由或回调。choice 需要非空且值唯一的 `{ value, label }` options，默认值必须在其中；boolean 默认值为布尔值，text/url/choice 默认值为字符串，location 无默认值。URL 默认值必须是声明 origin 内的 HTTPS 地址，不含凭据、query 或 fragment。依赖必须存在且无环，字段最多 32 个；秘密不属于普通配置字段。
+
+| 可选方法 | 主要输入 | 返回值 |
+| --- | --- | --- |
+| `configuration.validate` | `payload.values` 的 `{ fieldID, value }` 数组及可选 accountID | `{ errors: [{ fieldID, code, message }] }`；code 为 required、invalid、unavailable、permission-denied |
+| `account.resolve` | 宿主已绑定的 accountID 与声明的 methodID | `{ status: 'connected', subjectID, displayName }` 或 unavailable |
+| `locations.query` | 已声明的 location fieldID、当前 values、可选 accountID/search/parentID/cursor | `{ items, nextCursor? }`；item 含 id、name、expandable、selectable，可选 description/unavailableReason |
+| `remote.read` | 固定 targetID、values、可选 accountID/expectedRevision | `{ status: 'snapshot', remoteID, revision, content }` 或 unavailable |
+
+unavailable 的 reason 限定为 not-found、permission-denied、authentication-required、unsupported、changed。位置页最多 100 项，字段错误和值最多 32 项。字符串、游标与账号引用都有 schema 上限。提供者输入包含完整请求上下文，返回值只写业务 payload，服务参数沿用 `HostServices`；不需要作者拼 wire 响应。remote.read 返回的 remoteID 必须与请求 targetID 相同，content.revision 与返回 revision 相同；指定 expectedRevision 时必须匹配，否则报告 changed。SDK 在调用作者方法前捕获原始 targetID 和 expectedRevision，作者修改请求也不能改变返回结果的身份约束。作者返回结果先序列化并按严格 UTF8、64 KiB 帧限制形成 JSON 普通数据快照；结构和身份校验及最终返回都使用同一快照，不保留作者原对象或 getter。toJSON 的实际输出同样必须满足原目标和版本约束。read 不生成写入回执，不增加 sync/import 能力，也不提交双基线。
+
+方法通过后只捕获自身可枚举函数数据属性；禁止 getter、继承方法和额外方法。configuration/account 声明深冻结，外部后来修改不能改变捕获的方法权限。CLI 从实际方法生成 ZIP metadata 的 `providers`，运行时对应 `providerCapabilities`；两者与写入 `capabilities` 分开。未实现 providers 时，最小包和运行时对象都不增加 providers 清单。CLI 仍静态检查、不运行作者代码，TS 与 JS 使用相同协议。
+
+查询有独立的 `parseProviderRequest` / `parseProviderResponse` Node 入口，Swift 对应 `ValidatedProviderRequest` / `ValidatedProviderResponse`。阶段、服务和提供者帧互拒。请求与响应共同绑定 protocolVersion、hostAPIVersion、requestID、generation、installationID、installationGeneration、integrationID、packageVersion 及 provider；请求另带 deadlineEpochMilliseconds、cancellationID、capabilityReferences 与 payload。安装身份/代际、实际包摘要、账号、请求代际、期限和授权范围必须由宿主的受信上下文核对，脚本自报字段或 schema 通过不证明授权。晚到响应不能覆盖新配置；账号或依赖变化须由宿主失效旧候选。
+
+独立 read 的 content 必须对应本次宿主真实只读观察。现有宿主服务只支持写入阶段 scope，新增提供者查询的运输、调度、生命周期与内容保存授权仍需原生接线；不能把查询假装成 prepare/verify 获得权限。SDK 的模拟调用、生成校验与包消费者验证不表示这些功能已在正式宿主或真实平台可用。
+
+### 宿主托管的认证声明
+
+`authentication: 'none'` 不声明 account，也不实现 account.resolve，不制造匿名账号。`host-account` 可增加 `account: { methods: [...] }`，方法 ID 唯一且最多 8 个。已有 host-account 声明仍可省略新增 account 字段，但省略不自动授予新认证能力。
+
+bearer-token 方法只有 `{ id, kind: 'bearer-token', label }`。OAuth2 方法包含 id、kind、label、authorizationEndpoint、tokenEndpoint、可选 refreshEndpoint、scopes、tokenRequestEncoding（form/json）、clientAuthentication（none/body/basic）、pkce（固定 S256）、clientConfiguration（public-client/user-application）及可选公开 clientID。端点必须在 networkOrigins 内，使用无凭据、query、fragment 的 HTTPS URL；scopes 最多 32 个且唯一。public-client 必须提供 clientID，且 clientAuthentication 为 none。user-application 表示用户提供自己的应用配置，不是额外的认证流程。
+
+token、clientSecret、授权码、PKCE verifier、refresh token 与重定向地址由宿主管理，不进入普通字段、静态包或脚本。仅接受标准顶层 access_token、refresh_token、expires_in，不提供 token 响应路径或 resolver 表达式。特殊端点参数和非标准响应尚不支持，不用任意脚本补洞。声明校验使用 Node `parseProviderDeclarations` 与 Swift `ValidatedProviderDeclarations(data:)` 完整组合入口，输入为 `{ authentication, networkOrigins, configuration?, account? }`。两端同时校验结构与语义：字段 ID 唯一、依赖存在且无环、choice 非空且默认值合法、URL 默认值属于声明 origin、location 类型与用途匹配、账号方法非空且 ID 唯一、OAuth 端点使用声明 origin 内的 HTTPS、public-client 的公开 clientID 与 none 客户端认证、scopes 唯一。字段/方法 ID、依赖、choice 值与 scopes 按原始 UTF8 比较，NFC 与 NFD 形式不自动合并。缺少认证或 origin 上下文不会退回仅结构检查；实际网络权限及账号归属仍由受信宿主核对。
+
+宿主认证必须按 [OAuth 原生应用规范](https://www.rfc-editor.org/rfc/rfc8252.html)使用外部浏览器，并按 [OAuth 安全最佳实践](https://www.rfc-editor.org/rfc/rfc9700.html)绑定 state、S256、预先登记的准确 redirect、预期授权服务器和一次性会话。host-account 字段或桌面内保存的 secret 不能证明客户端身份；插件不能指定任意 redirect、嵌入登录网页或读取 token。SDK 只声明这些边界，浏览器授权和刷新尚未作真实桌面验收。

@@ -1,0 +1,162 @@
+[
+  {
+    "name": "minimal none",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"]}",
+    "valid": true
+  },
+  {
+    "name": "text field",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"a\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"text\",\"required\":true}]}}",
+    "valid": true
+  },
+  {
+    "name": "duplicate field IDs",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"a\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"text\",\"required\":true},{\"id\":\"a\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"text\",\"required\":true}]}}",
+    "valid": false
+  },
+  {
+    "name": "missing dependency",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"a\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"text\",\"required\":true,\"dependsOn\":[\"missing\"]}]}}",
+    "valid": false
+  },
+  {
+    "name": "cyclic dependency",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"a\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"text\",\"required\":true,\"dependsOn\":[\"b\"]},{\"id\":\"b\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"text\",\"required\":true,\"dependsOn\":[\"a\"]}]}}",
+    "valid": false
+  },
+  {
+    "name": "empty choice",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"a\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"choice\",\"required\":true,\"options\":[]}]}}",
+    "valid": false
+  },
+  {
+    "name": "choice invalid default",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"a\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"choice\",\"required\":true,\"options\":[{\"value\":\"one\",\"label\":\"One\"}],\"default\":\"other\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "duplicate choices",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"a\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"choice\",\"required\":true,\"options\":[{\"value\":\"one\",\"label\":\"One\"},{\"value\":\"one\",\"label\":\"One\"}]}]}}",
+    "valid": false
+  },
+  {
+    "name": "undeclared URL default",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"a\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"url\",\"required\":true,\"default\":\"https://other.test/x\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "location role wrong type",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"a\",\"role\":\"location\",\"label\":\"A\",\"kind\":\"text\",\"required\":true}]}}",
+    "valid": false
+  },
+  {
+    "name": "numeric required",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"a\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"text\",\"required\":1}]}}",
+    "valid": false
+  },
+  {
+    "name": "OAuth user application",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"https://example.test/token\",\"scopes\":[\"read\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"body\",\"pkce\":\"S256\",\"clientConfiguration\":\"user-application\"}]}}",
+    "valid": true
+  },
+  {
+    "name": "public OAuth client",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"https://example.test/token\",\"scopes\":[\"read\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"none\",\"pkce\":\"S256\",\"clientConfiguration\":\"public-client\",\"clientID\":\"public\"}]}}",
+    "valid": true
+  },
+  {
+    "name": "empty methods",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[]}}",
+    "valid": false
+  },
+  {
+    "name": "duplicate method IDs",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"https://example.test/token\",\"scopes\":[\"read\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"body\",\"pkce\":\"S256\",\"clientConfiguration\":\"user-application\"},{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"https://example.test/token\",\"scopes\":[\"read\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"body\",\"pkce\":\"S256\",\"clientConfiguration\":\"user-application\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "undeclared OAuth origin",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"https://other.test/token\",\"scopes\":[\"read\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"body\",\"pkce\":\"S256\",\"clientConfiguration\":\"user-application\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "HTTP OAuth endpoint",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"http://example.test/token\",\"scopes\":[\"read\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"body\",\"pkce\":\"S256\",\"clientConfiguration\":\"user-application\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "endpoint credentials",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"https://user:secret@example.test/token\",\"scopes\":[\"read\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"body\",\"pkce\":\"S256\",\"clientConfiguration\":\"user-application\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "endpoint query",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"https://example.test/token?secret=x\",\"scopes\":[\"read\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"body\",\"pkce\":\"S256\",\"clientConfiguration\":\"user-application\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "public client missing clientID",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"https://example.test/token\",\"scopes\":[\"read\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"none\",\"pkce\":\"S256\",\"clientConfiguration\":\"public-client\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "public client body authentication",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"https://example.test/token\",\"scopes\":[\"read\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"body\",\"pkce\":\"S256\",\"clientConfiguration\":\"public-client\",\"clientID\":\"public\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "duplicate scopes",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"https://example.test/token\",\"scopes\":[\"read\",\"read\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"body\",\"pkce\":\"S256\",\"clientConfiguration\":\"user-application\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "secret method field",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"https://example.test/token\",\"scopes\":[\"read\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"body\",\"pkce\":\"S256\",\"clientConfiguration\":\"user-application\",\"clientSecret\":\"secret\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "PKCE plain",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"https://example.test/token\",\"scopes\":[\"read\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"body\",\"pkce\":\"plain\",\"clientConfiguration\":\"user-application\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "none with account",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"https://example.test/token\",\"scopes\":[\"read\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"body\",\"pkce\":\"S256\",\"clientConfiguration\":\"user-application\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "valid URL default",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"a\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"url\",\"required\":true,\"default\":\"https://example.test/path\"}]}}",
+    "valid": true
+  },
+  {
+    "name": "distinct NFC NFD field IDs",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"\\u00e9\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"text\",\"required\":true},{\"id\":\"e\\u0301\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"text\",\"required\":true}]}}",
+    "valid": true
+  },
+  {
+    "name": "dependency uses exact Unicode ID",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"\\u00e9\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"text\",\"required\":true},{\"id\":\"child\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"text\",\"required\":true,\"dependsOn\":[\"e\\u0301\"]}]}}",
+    "valid": false
+  },
+  {
+    "name": "distinct NFC NFD choice values",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"a\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"choice\",\"required\":true,\"options\":[{\"value\":\"\\u00e9\",\"label\":\"NFC\"},{\"value\":\"e\\u0301\",\"label\":\"NFD\"}],\"default\":\"e\\u0301\"}]}}",
+    "valid": true
+  },
+  {
+    "name": "choice default uses exact Unicode value",
+    "json": "{\"authentication\":\"none\",\"networkOrigins\":[\"https://example.test\"],\"configuration\":{\"fields\":[{\"id\":\"a\",\"role\":\"extension\",\"label\":\"A\",\"kind\":\"choice\",\"required\":true,\"options\":[{\"value\":\"\\u00e9\",\"label\":\"NFC\"}],\"default\":\"e\\u0301\"}]}}",
+    "valid": false
+  },
+  {
+    "name": "distinct NFC NFD account method IDs",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"\\u00e9\",\"kind\":\"bearer-token\",\"label\":\"NFC\"},{\"id\":\"e\\u0301\",\"kind\":\"bearer-token\",\"label\":\"NFD\"}]}}",
+    "valid": true
+  },
+  {
+    "name": "distinct NFC NFD scopes",
+    "json": "{\"authentication\":\"host-account\",\"networkOrigins\":[\"https://example.test\"],\"account\":{\"methods\":[{\"id\":\"oauth\",\"kind\":\"oauth2\",\"label\":\"OAuth\",\"authorizationEndpoint\":\"https://example.test/auth\",\"tokenEndpoint\":\"https://example.test/token\",\"scopes\":[\"\\u00e9\",\"e\\u0301\"],\"tokenRequestEncoding\":\"json\",\"clientAuthentication\":\"body\",\"pkce\":\"S256\",\"clientConfiguration\":\"user-application\"}]}}",
+    "valid": true
+  }
+]

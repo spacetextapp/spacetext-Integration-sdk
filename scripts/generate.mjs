@@ -17,7 +17,7 @@ let functions = [], count = 0;
 const cache = new WeakMap();
 function swift(node) {
   if (cache.has(node)) return cache.get(node);
-  const shape = node.$ref ? ['$ref'] : node.oneOf ? ['oneOf'] : node.const !== undefined ? ['const'] : node.type === 'object' ? ['type','properties','required','additionalProperties'] : node.type === 'array' ? ['type','items','maxItems'] : node.type === 'integer' ? ['type','minimum','maximum'] : node.enum ? ['type','enum'] : ['type','minLength','maxLength'];
+  const shape = node.$ref ? ['$ref'] : node.oneOf ? ['oneOf'] : node.const !== undefined ? ['const'] : node.type === 'object' ? ['type','properties','required','additionalProperties'] : node.type === 'array' ? ['type','items','maxItems'] : node.type === 'boolean' ? ['type'] : node.type === 'integer' ? ['type','minimum','maximum'] : node.enum ? ['type','enum'] : ['type','minLength','maxLength'];
   const permitted = new Set([...shape, ...(node === schema ? ['$schema','$id','title','x-wireLimits','$defs'] : [])]);
   for (const key of Object.keys(node)) if (!permitted.has(key)) throw new Error(`Unsupported keyword in schema node: ${key}`);
   for (const key of Object.keys(node)) if (!allowed.has(key)) throw new Error(`Unsupported schema keyword: ${key}`);
@@ -41,6 +41,8 @@ function swift(node) {
     tests.push('return true');
   } else if (node.type === 'array') {
     tests.push(`guard let items = value as? [Any], items.count <= ${node.maxItems} else { return false }`, `return items.allSatisfy { ${swift(node.items)}($0) }`);
+  } else if (node.type === 'boolean') {
+    tests.push('return value is NSNumber && CFGetTypeID(value as! NSNumber) == CFBooleanGetTypeID()');
   } else if (node.type === 'integer') {
     tests.push(`guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return false }`, `let d = n.doubleValue`, `return d.isFinite && d.rounded() == d && d >= ${node.minimum} && d <= ${node.maximum}`);
   } else if (node.type === 'string' || node.const !== undefined) {
@@ -55,6 +57,9 @@ function swift(node) {
 const root = swift(schema);
 const serviceRequest = swift(schema.$defs.HostServiceRequest);
 const serviceResponse = swift(schema.$defs.HostServiceResponse);
+const providerRequest = swift(schema.$defs.ProviderRequest);
+const providerResponse = swift(schema.$defs.ProviderResponse);
+const providerDeclarations = swift(schema.$defs.ProviderDeclarations);
 const limits = schema['x-wireLimits'];
 await emit('src/protocol.generated.ts', await compile(schema, 'ProtocolEnvelope', { bannerComment: '', unreachableDefinitions: true, maxItems: 0 }));
 await emit('src/wire-limits.generated.ts', `export const wireLimits = ${JSON.stringify(limits)} as const;\n`);
@@ -83,7 +88,7 @@ private func hasTrailingJSONComma(_ data: Data) -> Bool {
     return false
 }
 `;
-await emit('swift/Protocol.generated.swift', `import Foundation\nimport CoreFoundation\n\n${wireSwift}\npublic struct ValidatedEnvelope {\n    public let json: [String: Any]\n    public init(data: Data) throws {\n        let value = try wireJSONObject(data)\n        func depth(_ value: Any) -> Int {\n            if let o = value as? [String: Any] { return 1 + (o.values.map(depth).max() ?? 0) }\n            if let a = value as? [Any] { return 1 + (a.map(depth).max() ?? 0) }\n            return 0\n        }\n        guard depth(value) <= ${limits.maxDepth}, ${root}(value), let object = value as? [String: Any] else { throw ProtocolValidationError.invalidEnvelope }\n        self.json = object\n    }\n}\n\n${serviceSwift('ValidatedHostServiceRequest', serviceRequest)}\n${serviceSwift('ValidatedHostServiceResponse', serviceResponse)}\n${functions.join('\n\n')}\n`);
+await emit('swift/Protocol.generated.swift', `import Foundation\nimport CoreFoundation\n\n${wireSwift}\npublic struct ValidatedEnvelope {\n    public let json: [String: Any]\n    public init(data: Data) throws {\n        let value = try wireJSONObject(data)\n        func depth(_ value: Any) -> Int {\n            if let o = value as? [String: Any] { return 1 + (o.values.map(depth).max() ?? 0) }\n            if let a = value as? [Any] { return 1 + (a.map(depth).max() ?? 0) }\n            return 0\n        }\n        guard depth(value) <= ${limits.maxDepth}, ${root}(value), let object = value as? [String: Any] else { throw ProtocolValidationError.invalidEnvelope }\n        self.json = object\n    }\n}\n\n${serviceSwift('ValidatedHostServiceRequest', serviceRequest)}\n${serviceSwift('ValidatedHostServiceResponse', serviceResponse)}\n${serviceSwift('ValidatedProviderRequest', providerRequest)}\n${serviceSwift('ValidatedProviderResponse', providerResponse)}\n${declarationSwift(providerDeclarations)}\n${functions.join('\n\n')}\n`);
 
 function serviceSwift(name, check) {
   return `public struct ${name} {
@@ -101,3 +106,82 @@ function serviceSwift(name, check) {
 await emit('src/service-schema.generated.ts', `export const serviceSchema = ${JSON.stringify({ $defs: schema.$defs })} as const;\n`);
 
 await emit('src/service-types.generated.ts', await compile({ ...schema, oneOf:[{ $ref:'#/$defs/HostServiceRequest' },{ $ref:'#/$defs/HostServiceResponse' }] }, 'HostServiceEnvelope', { bannerComment:'', unreachableDefinitions:true, maxItems:0 }));
+
+await emit('src/provider-types.generated.ts', await compile({ ...schema, oneOf:[{ $ref:'#/$defs/ProviderRequest' },{ $ref:'#/$defs/ProviderResponse' },{ $ref:'#/$defs/ProviderDeclarations' }] }, 'ProviderEnvelope', { bannerComment:'', unreachableDefinitions:true, maxItems:0 }));
+
+function declarationSwift(check) {
+  return `public struct ValidatedProviderDeclarations {
+    public let json: [String: Any]
+    public init(data: Data) throws {
+        guard let object = try wireJSONObject(data) as? [String: Any], ${check}(object), validProviderDeclarationSemantics(object) else { throw ProtocolValidationError.invalidEnvelope }
+        self.json = object
+    }
+}
+` + String.raw`
+private func providerHTTPSOrigin(_ endpoint: String) -> String? {
+    let pattern = #"^(https://[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::[1-9][0-9]{0,4})?)(/[^?#\\]*)?$"#
+    let expression = try! NSRegularExpression(pattern: pattern)
+    let text = endpoint as NSString
+    guard let match = expression.firstMatch(in: endpoint, range: NSRange(location: 0, length: text.length)), match.range.length == text.length else { return nil }
+    // 与 ECMAScript 的空白集合一致，不能让行尾锚点放过尾随换行。
+    for scalar in endpoint.unicodeScalars {
+        let n = scalar.value
+        if (9...13).contains(n) || n == 32 || n == 160 || n == 5760 || (8192...8202).contains(n) || n == 8232 || n == 8233 || n == 8239 || n == 8287 || n == 12288 || n == 65279 { return nil }
+    }
+    return text.substring(with: match.range(at: 1))
+}
+private func validProviderDeclarationSemantics(_ object: [String: Any]) -> Bool {
+    let origins = object["networkOrigins"] as! [String]
+    for origin in origins { guard providerHTTPSOrigin(origin) == origin else { return false } }
+    func endpointAllowed(_ endpoint: String) -> Bool {
+        guard let origin = providerHTTPSOrigin(endpoint) else { return false }
+        return origins.contains(origin)
+    }
+    if let configuration = object["configuration"] as? [String: Any] {
+        let fields = configuration["fields"] as! [[String: Any]]
+        // 标识符按原始 UTF8 比较，不能用 Swift String 的规范等价合并不同 ID。
+        let ids = fields.map { Data(($0["id"] as! String).utf8) }
+        guard Set(ids).count == fields.count else { return false }
+        let byID = Dictionary(uniqueKeysWithValues: zip(ids, fields))
+        var complete = Set<Data>()
+        func visit(_ id: Data, _ active: Set<Data>) -> Bool {
+            if complete.contains(id) { return true }
+            guard !active.contains(id), let field = byID[id] else { return false }
+            let next = active.union([id])
+            for dependency in field["dependsOn"] as? [String] ?? [] { if !visit(Data(dependency.utf8), next) { return false } }
+            complete.insert(id)
+            return true
+        }
+        for field in fields {
+            guard visit(Data((field["id"] as! String).utf8), []) else { return false }
+            let kind = field["kind"] as! String
+            let role = field["role"] as! String
+            if kind == "choice" {
+                let options = field["options"] as! [[String: Any]]
+                let values = options.map { $0["value"] as! String }
+                guard !values.isEmpty, Set(values.map { Data($0.utf8) }).count == values.count else { return false }
+                if let value = field["default"] as? String, !values.contains(where: { Data($0.utf8) == Data(value.utf8) }) { return false }
+            }
+            if kind == "url", let value = field["default"] as? String, !endpointAllowed(value) { return false }
+            if role == "location" && kind != "location" || kind == "location" && role != "location" && role != "extension" { return false }
+        }
+    }
+    if let account = object["account"] as? [String: Any] {
+        guard object["authentication"] as! String == "host-account" else { return false }
+        let methods = account["methods"] as! [[String: Any]]
+        guard !methods.isEmpty, Set(methods.map { Data(($0["id"] as! String).utf8) }).count == methods.count else { return false }
+        for method in methods where method["kind"] as! String == "oauth2" {
+            var endpoints = [method["authorizationEndpoint"] as! String, method["tokenEndpoint"] as! String]
+            if let refresh = method["refreshEndpoint"] as? String { endpoints.append(refresh) }
+            guard endpoints.allSatisfy(endpointAllowed) else { return false }
+            if method["clientConfiguration"] as! String == "public-client" {
+                guard method["clientID"] is String, method["clientAuthentication"] as! String == "none" else { return false }
+            }
+            let scopes = method["scopes"] as! [String]
+            guard Set(scopes.map { Data($0.utf8) }).count == scopes.count else { return false }
+        }
+    }
+    return true
+}
+`;
+}

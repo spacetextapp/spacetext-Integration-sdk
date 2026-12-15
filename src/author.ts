@@ -1,3 +1,5 @@
+import type { ConfigurationDeclaration, AccountDeclaration } from './provider-types.generated.js';
+import { captureProviders, validateProviderDeclarations, type IntegrationProviders } from './providers.js';
 import { createHostServices, type HostServices } from './host-services.js';
 import type { PrepareRequest, PrepareResult, ApplyRequest, Receipt, VerifyRequest, VerifyResult } from './protocol.generated.js';
 export interface WriteModule<Operations = HostServices> {
@@ -13,11 +15,13 @@ export interface IntegrationDeclaration {
   contentTypes: readonly string[];
   authentication: 'none' | 'host-account';
   networkOrigins: readonly string[];
+  configuration?: ConfigurationDeclaration;
+  account?: AccountDeclaration;
 }
 export type AuthorDeclaration = Omit<IntegrationDeclaration, 'packageVersion' | 'hostAPIVersion'> & Partial<Pick<IntegrationDeclaration, 'packageVersion' | 'hostAPIVersion'>>;
 export type OperationName = 'create' | 'publish' | 'sync' | 'import';
-export function defineIntegration(input: { declaration: AuthorDeclaration; modules: Partial<Record<OperationName, WriteModule>> }) {
-  if (Object.keys(input).some(k => !['declaration','modules'].includes(k))) throw new Error('Unknown definition field');
+export function defineIntegration(input: { declaration: AuthorDeclaration; modules: Partial<Record<OperationName, WriteModule>>; providers?: IntegrationProviders }) {
+  if (Object.keys(input).some(k => !['declaration','modules','providers'].includes(k))) throw new Error('Unknown definition field');
   const allowed = ['create', 'publish', 'sync', 'import'] as const;
   const keys = Object.keys(input.modules);
   if (!keys.length || keys.some(k => !allowed.includes(k as OperationName))) throw new Error('Implement at least one supported module');
@@ -34,11 +38,19 @@ export function defineIntegration(input: { declaration: AuthorDeclaration; modul
     }))) as unknown as WriteModule;
   }
   const declaration = input.declaration;
-  if (Object.keys(declaration).some(k => !['id','packageVersion','mappingVersion','hostAPIVersion','contentTypes','authentication','networkOrigins'].includes(k)) || !declaration.id || !declaration.packageVersion || !declaration.mappingVersion || declaration.hostAPIVersion !== '1' || !['none','host-account'].includes(declaration.authentication) || !declaration.contentTypes.length) throw new Error('Invalid declaration');
+  if (Object.keys(declaration).some(k => !['id','packageVersion','mappingVersion','hostAPIVersion','contentTypes','authentication','networkOrigins','configuration','account'].includes(k)) || !declaration.id || !declaration.packageVersion || !declaration.mappingVersion || declaration.hostAPIVersion !== '1' || !['none','host-account'].includes(declaration.authentication) || !declaration.contentTypes.length) throw new Error('Invalid declaration');
   for (const origin of declaration.networkOrigins) if (origin.length > 2048 || !/^https:\/\/[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::[1-9][0-9]{0,4})?$/.test(origin)) throw new Error('Expected HTTPS origins');
+  validateProviderDeclarations(declaration);
+  function freezeData<T>(value: T): T {
+    if (value && typeof value === 'object') { for (const child of Object.values(value)) freezeData(child); Object.freeze(value); }
+    return value;
+  }
+  const snapshot = freezeData(JSON.parse(JSON.stringify(declaration)) as IntegrationDeclaration);
+  const providerDefinition = input.providers === undefined ? undefined : captureProviders(input.providers,snapshot);
   return Object.freeze({
-    declaration: Object.freeze({ ...declaration as IntegrationDeclaration, contentTypes: Object.freeze([...declaration.contentTypes]), networkOrigins: Object.freeze([...declaration.networkOrigins]) }),
+    declaration: snapshot,
     modules: Object.freeze(capturedModules),
     capabilities: Object.freeze(keys as OperationName[]),
+    ...providerDefinition,
   });
 }

@@ -35,9 +35,13 @@ try {
   const scratch = join(directory,'consumer-scratch');
   run('isolated-swift-consumer-build',swift,['build','--package-path',consumer,'--scratch-path',scratch],directory);
   const bin = run('isolated-swift-bin-path',swift,['build','--package-path',consumer,'--scratch-path',scratch,'--show-bin-path'],directory).trim();
-  const actual = JSON.parse(run('isolated-swift-consumer-run',join(bin,'Consumer'),[join(root,'fixtures/contract.json')],directory));
+  const actual = JSON.parse(run('isolated-swift-consumer-run',join(bin,'Consumer'),[join(root,'fixtures/contract.json'),join(root,'fixtures/providers.json'),join(root,'fixtures/provider-declaration-semantics.json')],directory));
   const fixtures = JSON.parse(await readFile('fixtures/contract.json','utf8'));
-  assert.deepEqual(actual,fixtures.map(fixture=>({ name:fixture.name,expected:fixture.valid,accepted:fixture.valid })));
+  const providerFixtures = JSON.parse(await readFile('fixtures/providers.json','utf8'));
+  const semanticFixtures = JSON.parse(await readFile('fixtures/provider-declaration-semantics.json','utf8'));
+  report.semanticFixturesSHA256 = hash(await readFile('fixtures/provider-declaration-semantics.json'));
+  report.providerFixturesSHA256 = hash(await readFile('fixtures/providers.json'));
+  assert.deepEqual(actual,[...fixtures.map(fixture=>({ name:fixture.name,expected:fixture.valid,accepted:fixture.valid })),...providerFixtures.map(fixture=>({name:`provider: ${fixture.name}`,expected:fixture.valid,accepted:fixture.valid})),...semanticFixtures.map(fixture=>({name:`semantic: ${fixture.name}`,expected:fixture.valid,accepted:fixture.valid}))]);
   report.fixtures = actual;
   report.fixtureCount = actual.length;
   report.status = 'passed';

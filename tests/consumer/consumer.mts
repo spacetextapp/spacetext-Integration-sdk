@@ -10,3 +10,6 @@ if (!Object.isFrozen(integration.modules.publish) || typeof integration.modules.
 let rejected = false;
 try { defineIntegration({ declaration, modules: { publish: Object.create(module) } }); } catch { rejected = true; }
 if (!rejected) throw new Error('Inherited methods accepted');
+
+const withRead = defineIntegration({ declaration, modules: { publish: module }, providers: { remote: { async read(request, services) { await services.checkCancelled(); return { status:'unavailable',reason:'not-found' }; } } } });
+if (withRead.providerCapabilities?.[0] !== 'remote.read' || withRead.capabilities.includes('sync')) throw new Error('Read changed write capabilities');

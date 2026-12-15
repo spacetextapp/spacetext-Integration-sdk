@@ -24,7 +24,7 @@ export async function inspect(root) {
   const extracted = definition(files.get(entry), manifest.version);
   const display = manifest.spaceIntegration;
   if (!display || Object.keys(display).some(key => !['displayName','description','icon'].includes(key))) throw new Error('package.json requires spaceIntegration displayName/description and optional icon');
-  const metadata = { packageFormatVersion: 1, ...extracted.declaration, capabilities: extracted.capabilities, displayName: display.displayName, description: display.description, entryPoint: 'integration.js', files: { 'integration.js': digest(Buffer.from('pending')) } };
+  const metadata = { packageFormatVersion: 1, ...extracted.declaration, capabilities: extracted.capabilities, ...(extracted.providers ? {providers:extracted.providers} : {}), displayName: display.displayName, description: display.description, entryPoint: 'integration.js', files: { 'integration.js': digest(Buffer.from('pending')) } };
   if (!validate(metadata)) throw new Error(`Invalid package metadata: ${JSON.stringify(validate.errors)}`);
   let icon;
   if (display.icon !== undefined) {
@@ -45,7 +45,7 @@ export async function compile(root, bundle) {
     }
     const sdk = join(mirror, 'node_modules', sdkName);
     await mkdir(join(sdk,'dist'), { recursive: true });
-    for (const file of ['index.d.ts','author.d.ts','protocol.generated.d.ts','host-services.d.ts','service-types.generated.d.ts']) await writeFile(join(sdk,'dist',file), await readFile(join(sdkRoot,'dist',file)));
+    for (const file of ['index.d.ts','author.d.ts','protocol.generated.d.ts','host-services.d.ts','service-types.generated.d.ts','providers.d.ts','provider-types.generated.d.ts']) await writeFile(join(sdk,'dist',file), await readFile(join(sdkRoot,'dist',file)));
     await writeFile(join(sdk,'package.json'), JSON.stringify({ name: sdkName, type: 'module', exports: { '.': { types: './dist/index.d.ts' } } }));
     await writeFile(join(mirror,'package.json'), '{"private":true,"type":"module"}');
     await writeFile(join(mirror,'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, noEmit: true, allowJs: true, checkJs: true, target: 'ES2022', module: 'NodeNext', moduleResolution: 'NodeNext', lib: ['ES2022'], types: [], skipLibCheck: false }, include: ['src/**/*.ts','src/**/*.js'] }));

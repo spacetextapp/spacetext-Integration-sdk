@@ -1,3 +1,4 @@
+import { validateProviderDeclarations } from '../dist/providers.js';
 import { parse, parseExpression } from '@babel/parser';
 import { open, lstat, readdir, realpath } from 'node:fs/promises';
 import { constants } from 'node:fs';
@@ -111,10 +112,10 @@ export function definition(file, version) {
   visit(file.ast.program, node => { if (node.type === 'Identifier' && node.name === bindings[0]) references++; });
   if (references !== (imports.some(node => node.specifiers.some(specifier => specifier.local.name === bindings[0] && specifier.imported?.name === bindings[0])) ? 3 : 2)) throw new Error('SDK binding must be used only in the default definition');
   const fields = object(call.arguments[0]);
-  if (fields.size !== 2 || !fields.has('declaration') || !fields.has('modules')) throw new Error('Definition requires declaration and modules');
+  if (![2,3].includes(fields.size) || [...fields.keys()].some(key => !['declaration','modules','providers'].includes(key)) || !fields.has('declaration') || !fields.has('modules')) throw new Error('Definition requires declaration and modules');
   const node = fields.get('declaration').value;
   const declaration = literal(node);
-  if (Object.keys(declaration).some(key => !['id','packageVersion','mappingVersion','hostAPIVersion','contentTypes','authentication','networkOrigins'].includes(key))) throw new Error('Unknown declaration field');
+  if (Object.keys(declaration).some(key => !['id','packageVersion','mappingVersion','hostAPIVersion','contentTypes','authentication','networkOrigins','configuration','account'].includes(key))) throw new Error('Unknown declaration field');
   if (declaration.hostAPIVersion !== undefined && declaration.hostAPIVersion !== '1') throw new Error('Unsupported host API version');
   const modules = object(fields.get('modules').value);
   if (!modules.size || [...modules.keys()].some(key => !['create','publish','sync','import'].includes(key))) throw new Error('Implement at least one supported module');
@@ -123,6 +124,23 @@ export function definition(file, version) {
     if (stages.size !== 3 || ['prepare','apply','verify'].some(key => !stages.has(key))) throw new Error('Each module requires prepare, apply and verify');
     for (const stage of stages.values()) if (stage.type !== 'ObjectMethod' && !['FunctionExpression','ArrowFunctionExpression'].includes(stage.value?.type)) throw new Error('Stages must be inline functions');
   }
+  validateProviderDeclarations(declaration);
+  const providerCapabilities = [];
+  if (fields.has('providers')) {
+    const providers = object(fields.get('providers').value);
+    const methods = {configuration:'validate',account:'resolve',locations:'query',remote:'read'};
+    if (!providers.size) throw new Error('Implement at least one provider or omit providers');
+    for (const [key, property] of providers) {
+      if (!Object.hasOwn(methods,key)) throw new Error('Unknown provider');
+      const implementation = object(property.value);
+      const method = methods[key];
+      const value = implementation.get(method);
+      if (implementation.size !== 1 || !value || value.type !== 'ObjectMethod' && !['FunctionExpression','ArrowFunctionExpression'].includes(value.value?.type)) throw new Error('Provider requires one inline method');
+      if (key === 'account' && (declaration.authentication !== 'host-account' || !declaration.account)) throw new Error('Account provider requires an account declaration');
+      if (key === 'locations' && !declaration.configuration?.fields.some(field=>field.kind === 'location')) throw new Error('Locations provider requires a location field');
+      providerCapabilities.push(`${key}.${method}`);
+    }
+  }
   const injected = { ...declaration, packageVersion: version, hostAPIVersion: '1' };
-  return { declaration: injected, capabilities: [...modules.keys()], text: file.text.slice(0, node.start) + JSON.stringify(injected) + file.text.slice(node.end) };
+  return { ...(providerCapabilities.length ? { providers:providerCapabilities } : {}), declaration: injected, capabilities: [...modules.keys()], text: file.text.slice(0, node.start) + JSON.stringify(injected) + file.text.slice(node.end) };
 }
