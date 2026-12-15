@@ -1,11 +1,19 @@
 import type { ConfigurationDeclaration, AccountDeclaration } from './provider-types.generated.js';
 import { captureProviders, validateProviderDeclarations, type IntegrationProviders } from './providers.js';
 import { createHostServices, type HostServices } from './host-services.js';
-import type { PrepareRequest, PrepareResult, ApplyRequest, Receipt, VerifyRequest, VerifyResult } from './protocol.generated.js';
+import type {
+  PrepareRequest, PrepareResult, ApplyRequest, Receipt, VerifyRequest, VerifyResult,
+  SyncPrepareRequest, SyncPrepareResult, SyncApplyRequest, SyncChildReceipt, SyncVerifyRequest, SyncVerifyResult
+} from './protocol.generated.js';
 export interface WriteModule<Operations = HostServices> {
   prepare(request: Readonly<PrepareRequest>, ops: Operations): Promise<PrepareResult>;
   apply(request: Readonly<ApplyRequest>, ops: Operations): Promise<Receipt>;
   verify(request: Readonly<VerifyRequest>, ops: Operations): Promise<VerifyResult>;
+}
+export interface SyncModule<Operations = HostServices> {
+  prepare(request: Readonly<SyncPrepareRequest>, ops: Operations): Promise<SyncPrepareResult>;
+  apply(request: Readonly<SyncApplyRequest>, ops: Operations): Promise<SyncChildReceipt>;
+  verify(request: Readonly<SyncVerifyRequest>, ops: Operations): Promise<SyncVerifyResult>;
 }
 export interface IntegrationDeclaration {
   id: string;
@@ -20,12 +28,14 @@ export interface IntegrationDeclaration {
 }
 export type AuthorDeclaration = Omit<IntegrationDeclaration, 'packageVersion' | 'hostAPIVersion'> & Partial<Pick<IntegrationDeclaration, 'packageVersion' | 'hostAPIVersion'>>;
 export type OperationName = 'create' | 'publish' | 'sync' | 'import';
-export function defineIntegration(input: { declaration: AuthorDeclaration; modules: Partial<Record<OperationName, WriteModule>>; providers?: IntegrationProviders }) {
+type AnyModule<Operations = HostServices> = WriteModule<Operations> | SyncModule<Operations>;
+
+export function defineIntegration(input: { declaration: AuthorDeclaration; modules: Partial<Record<OperationName, AnyModule>>; providers?: IntegrationProviders }) {
   if (Object.keys(input).some(k => !['declaration','modules','providers'].includes(k))) throw new Error('Unknown definition field');
   const allowed = ['create', 'publish', 'sync', 'import'] as const;
   const keys = Object.keys(input.modules);
   if (!keys.length || keys.some(k => !allowed.includes(k as OperationName))) throw new Error('Implement at least one supported module');
-  const capturedModules: Partial<Record<OperationName, WriteModule>> = {};
+  const capturedModules: Partial<Record<OperationName, AnyModule>> = {};
   for (const key of keys) {
     const module = input.modules[key as OperationName];
     const stages = ['prepare', 'apply', 'verify'] as const;
@@ -35,7 +45,7 @@ export function defineIntegration(input: { declaration: AuthorDeclaration; modul
     capturedModules[key as OperationName] = Object.freeze(Object.fromEntries(stages.map(stage => {
       const implementation = descriptors[stage]!.value as (request: unknown, services: HostServices) => Promise<unknown>;
       return [stage, (request: unknown, bridge: { request(frame: unknown): Promise<unknown> }) => implementation(request, createHostServices(bridge))];
-    }))) as unknown as WriteModule;
+    }))) as unknown as AnyModule;
   }
   const declaration = input.declaration;
   if (Object.keys(declaration).some(k => !['id','packageVersion','mappingVersion','hostAPIVersion','contentTypes','authentication','networkOrigins','configuration','account'].includes(k)) || !declaration.id || !declaration.packageVersion || !declaration.mappingVersion || declaration.hostAPIVersion !== '1' || !['none','host-account'].includes(declaration.authentication) || !declaration.contentTypes.length) throw new Error('Invalid declaration');

@@ -1,5 +1,5 @@
 import { wireLimits } from './wire-limits.generated.js';
-import type { ContentHandle } from './protocol.generated.js';
+import type { ContentHandle, WriteBinding } from './protocol.generated.js';
 import type { HostServiceRequest, HostServiceResponse } from './service-types.generated.js';
 import { serviceSchema } from './service-schema.generated.js';
 
@@ -145,8 +145,8 @@ function parse<T>(json: string | Uint8Array, definition: string): T {
 export function parseHostServiceRequest(json: string | Uint8Array): HostServiceRequest { return parse(json, 'HostServiceRequest'); }
 export function parseHostServiceResponse(json: string | Uint8Array): HostServiceResponse { return parse(json, 'HostServiceResponse'); }
 
-export interface HTTPInput { url: string; method: 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; headers?: Record<string, string>; body?: ContentHandle }
-export interface HTTPResult { result: 'response' | 'rejected' | 'cancelled' | 'timedOut' | 'failed'; sendState: 'notStarted' | 'possiblySent'; httpStatus?: number; headers: Record<string, string>; body?: ContentHandle }
+export interface HTTPInput { childID?: string; url: string; method: 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; headers?: Record<string, string>; body?: ContentHandle }
+export interface HTTPResult { result: 'response' | 'rejected' | 'cancelled' | 'timedOut' | 'failed'; sendState: 'notStarted' | 'possiblySent'; httpStatus?: number; headers: Record<string, string>; body?: ContentHandle; writeBinding?: WriteBinding }
 export interface HostServices {
   content: {
     readRange(reference: ContentHandle, offset: number, length: number): Promise<{ bytes: Uint8Array; totalBytes: number }>;
@@ -195,9 +195,9 @@ export function createHostServices(bridge: Bridge): HostServices {
     },
   };
   return Object.freeze({ content:Object.freeze(content), async checkCancelled() { await call({ service:'checkCancelled' }); }, async http(input: HTTPInput): Promise<HTTPResult> {
-    const request = { service:'http' as const, url:input.url, method:input.method, headers:Object.entries(input.headers ?? {}).map(([name,value]) => ({ name,value })), ...(input.body ? { body:input.body } : {}) };
+    const request = { service:'http' as const, ...(input.childID ? { childID:input.childID } : {}), url:input.url, method:input.method, headers:Object.entries(input.headers ?? {}).map(([name,value]) => ({ name,value })), ...(input.body ? { body:input.body } : {}) };
     const result = await call(request);
     const headers = Object.fromEntries((result.headers as { name:string; value:string }[]).map(header => [header.name,header.value]));
-    return { result:result.result as HTTPResult['result'], sendState:result.sendState as HTTPResult['sendState'], headers, ...(result.httpStatus === undefined ? {} : { httpStatus:result.httpStatus as number }), ...(result.body ? { body:result.body as ContentHandle } : {}) };
+    return { result:result.result as HTTPResult['result'], sendState:result.sendState as HTTPResult['sendState'], headers, ...(result.httpStatus === undefined ? {} : { httpStatus:result.httpStatus as number }), ...(result.body ? { body:result.body as ContentHandle } : {}), ...(result.writeBinding ? { writeBinding:result.writeBinding as WriteBinding } : {}) };
   } });
 }

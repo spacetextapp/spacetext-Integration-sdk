@@ -12,12 +12,12 @@ async function emit(path, text) {
     finally { await rm(temporary, { force: true }); }
   }
 }
-const allowed = new Set(['$schema','$id','title','x-wireLimits','$defs','$ref','oneOf','type','properties','required','additionalProperties','const','enum','minLength','maxLength','minimum','maximum','items','maxItems']);
+const allowed = new Set(['$schema','$id','title','x-wireLimits','$defs','$ref','oneOf','allOf','type','properties','required','additionalProperties','const','enum','minLength','maxLength','minimum','maximum','items','maxItems']);
 let functions = [], count = 0;
 const cache = new WeakMap();
 function swift(node) {
   if (cache.has(node)) return cache.get(node);
-  const shape = node.$ref ? ['$ref'] : node.oneOf ? ['oneOf'] : node.const !== undefined ? ['const'] : node.type === 'object' ? ['type','properties','required','additionalProperties'] : node.type === 'array' ? ['type','items','maxItems'] : node.type === 'boolean' ? ['type'] : node.type === 'integer' ? ['type','minimum','maximum'] : node.enum ? ['type','enum'] : ['type','minLength','maxLength'];
+  const shape = node.$ref ? ['$ref'] : node.oneOf ? ['oneOf'] : node.allOf ? ['allOf'] : node.const !== undefined ? ['const'] : node.type === 'object' ? ['type','properties','required','additionalProperties'] : node.type === 'array' ? ['type','items','maxItems'] : node.type === 'boolean' ? ['type'] : node.type === 'integer' ? ['type','minimum','maximum'] : node.enum ? ['type','enum'] : ['type','minLength','maxLength'];
   const permitted = new Set([...shape, ...(node === schema ? ['$schema','$id','title','x-wireLimits','$defs'] : [])]);
   for (const key of Object.keys(node)) if (!permitted.has(key)) throw new Error(`Unsupported keyword in schema node: ${key}`);
   for (const key of Object.keys(node)) if (!allowed.has(key)) throw new Error(`Unsupported schema keyword: ${key}`);
@@ -30,6 +30,8 @@ function swift(node) {
   } else if (node.oneOf) {
     const calls = node.oneOf.map(n => `${swift(n)}(value) ? 1 : 0`);
     tests.push(`return [${calls.join(', ')}].reduce(0, +) == 1`);
+  } else if (node.allOf) {
+    tests.push(`return ${node.allOf.map(n => `${swift(n)}(value)`).join(' && ')}`);
   } else if (node.type === 'object') {
     if (node.additionalProperties !== false) throw new Error('Objects must be closed');
     tests.push('guard let object = value as? [String: Any] else { return false }');

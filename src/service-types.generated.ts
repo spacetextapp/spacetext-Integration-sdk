@@ -31,6 +31,7 @@ export type HostServiceRequest =
        */
       headers: ServiceHeader[];
       body?: ContentHandle;
+      childID?: Identity;
     }
   | {
       service: "checkCancelled";
@@ -70,6 +71,7 @@ export type HostServiceResponse =
        */
       headers: ServiceResponseHeader[];
       body?: ContentHandle;
+      writeBinding?: WriteBinding;
     }
   | {
       status: "ok";
@@ -79,6 +81,7 @@ export type HostServiceResponse =
       status: "error";
       code: "invalid-input" | "unauthorized" | "cancelled" | "expired" | "budget" | "unavailable";
     };
+export type Digest = string;
 
 export interface ContentHandle {
   handle: Identity;
@@ -92,4 +95,10 @@ export interface ServiceHeader {
 export interface ServiceResponseHeader {
   name: "content-type" | "etag" | "last-modified" | "retry-after" | "x-operation-id";
   value: string;
+}
+export interface WriteBinding {
+  bindingID: Identity;
+  childID: Identity;
+  planDigest: Digest;
+  resolvedParameterDigest: Digest;
 }
