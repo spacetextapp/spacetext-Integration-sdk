@@ -15,6 +15,12 @@ export interface SyncModule<Operations = HostServices> {
   apply(request: Readonly<SyncApplyRequest>, ops: Operations): Promise<SyncChildReceipt>;
   verify(request: Readonly<SyncVerifyRequest>, ops: Operations): Promise<SyncVerifyResult>;
 }
+export interface IntegrationModules<Operations = HostServices> {
+  create?: WriteModule<Operations>;
+  publish?: WriteModule<Operations>;
+  sync?: SyncModule<Operations>;
+  import?: WriteModule<Operations>;
+}
 export interface IntegrationDeclaration {
   id: string;
   packageVersion: string;
@@ -27,10 +33,10 @@ export interface IntegrationDeclaration {
   account?: AccountDeclaration;
 }
 export type AuthorDeclaration = Omit<IntegrationDeclaration, 'packageVersion' | 'hostAPIVersion'> & Partial<Pick<IntegrationDeclaration, 'packageVersion' | 'hostAPIVersion'>>;
-export type OperationName = 'create' | 'publish' | 'sync' | 'import';
+export type OperationName = keyof IntegrationModules;
 type AnyModule<Operations = HostServices> = WriteModule<Operations> | SyncModule<Operations>;
 
-export function defineIntegration(input: { declaration: AuthorDeclaration; modules: Partial<Record<OperationName, AnyModule>>; providers?: IntegrationProviders }) {
+export function defineIntegration(input: { declaration: AuthorDeclaration; modules: IntegrationModules; providers?: IntegrationProviders }) {
   if (Object.keys(input).some(k => !['declaration','modules','providers'].includes(k))) throw new Error('Unknown definition field');
   const allowed = ['create', 'publish', 'sync', 'import'] as const;
   const keys = Object.keys(input.modules);

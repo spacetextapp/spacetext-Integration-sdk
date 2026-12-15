@@ -45,11 +45,6 @@ export type Receipt =
       operationID: Identity;
       reconciliation: Reconciliation;
     };
-export type SyncPrepareRequest = SyncEnvelopeBase & {
-  phase: "prepare";
-  direction: "request";
-  payload: SyncPrepareInput;
-};
 export type SyncPrepareInput =
   | {
       kind: "analyze";
@@ -70,15 +65,9 @@ export type SyncPrepareInput =
       analysisGeneration: number;
       inputDigest: Digest;
       comparisonDigest: Digest;
+      resolutionDigest: Digest;
       resolution: SyncResolution;
-      planContext: {
-        operationID: Identity;
-        integrationID: Identity;
-        packageVersion: Version;
-        targetID: Identity;
-        mappingVersion: Version;
-        remotePrecondition: SyncPrecondition;
-      };
+      planContext: SyncPlanContext;
     };
 export type Digest = string;
 export type SyncRepresentation =
@@ -107,42 +96,45 @@ export type SyncRepresentation =
       revision: Version;
       mappingVersion: Version;
     };
-export type SyncPrecondition =
+export type SyncRemotePrecondition =
   | {
       kind: "absent";
     }
   | {
       kind: "version";
-      version:
-        | {
-            kind: "fixed";
-            value: Version;
-          }
-        | {
-            kind: "prior-result";
-            childID: Identity;
-            field: "writtenVersion";
-          };
+      version: Version;
     };
-export type SyncPrepareResponse = SyncEnvelopeBase & {
-  phase: "prepare";
-  direction: "response";
-  payload: SyncPrepareResult;
-};
 export type SyncPrepareResult =
   | SyncComparison
   | {
       status: "no-change";
+      analysisID: Identity;
+      analysisGeneration: number;
+      inputDigest: Digest;
       reason: string;
     }
   | {
       status: "blocked";
+      analysisID: Identity;
+      analysisGeneration: number;
+      inputDigest: Digest;
       code: "unsupported" | "conflict" | "permission" | "invalid-input";
       reason: string;
     }
   | {
       status: "plan";
       plan: SyncPlanProposal;
+    };
+export type SyncResolvedPrecondition =
+  | {
+      kind: "absent";
+    }
+  | {
+      kind: "version";
+      version: {
+        kind: "fixed";
+        value: Version;
+      };
     };
 export type SyncTarget =
   | {
@@ -178,35 +170,72 @@ export type SyncChildBody =
       }[];
       maximumBytes: number;
     };
-export type SyncApplyRequest = SyncEnvelopeBase & {
-  phase: "apply";
-  direction: "request";
-  payload: SyncApplyInput;
-};
-export type SyncPlan = SyncPlanProposal & {
-  /**
-   * @maxItems 32
-   */
-  children: SyncPlanChild[];
-};
-export type SyncPlanChild = SyncPlanChildProposal & {
-  childID: Identity;
-};
-export type SyncApplyResponse = SyncEnvelopeBase & {
-  phase: "apply";
-  direction: "response";
-  payload: SyncChildReceipt;
-};
-export type SyncVerifyRequest = SyncEnvelopeBase & {
-  phase: "verify";
-  direction: "request";
-  payload: SyncVerifyInput;
-};
-export type SyncVerifyResponse = SyncEnvelopeBase & {
-  phase: "verify";
-  direction: "response";
-  payload: SyncVerifyResult;
-};
+export type SyncPrecondition =
+  | {
+      kind: "absent";
+    }
+  | {
+      kind: "version";
+      version:
+        | {
+            kind: "fixed";
+            value: Version;
+          }
+        | {
+            kind: "prior-result";
+            childID: Identity;
+            field: "writtenVersion";
+          };
+    };
+export type SyncChildReceipt =
+  | SyncConfirmedChildReceipt
+  | {
+      childID: Identity;
+      writeBinding: WriteBinding;
+      fact: "unknown";
+      reconciliation?: Reconciliation;
+      observationDigest?: Digest;
+    }
+  | {
+      childID: Identity;
+      fact: "not-written";
+      reason: string;
+    }
+  | {
+      childID: Identity;
+      writeBinding: WriteBinding;
+      fact: "not-written";
+      reason?: string;
+      reconciliation?: Reconciliation;
+      observationDigest?: Digest;
+    };
+export type SyncChildFact =
+  | {
+      childID: Identity;
+      parameterDigest: Digest;
+      writeBinding: WriteBinding;
+      fact: "confirmed";
+    }
+  | {
+      childID: Identity;
+      parameterDigest: Digest;
+      writeBinding: WriteBinding;
+      fact: "not-written";
+    }
+  | {
+      childID: Identity;
+      parameterDigest: Digest;
+      writeBinding: WriteBinding;
+      fact: "unknown";
+    }
+  | {
+      childID: Identity;
+      fact: "not-written";
+    }
+  | {
+      childID: Identity;
+      fact: "not-started";
+    };
 
 export interface PrepareRequest {
   protocolVersion: "1";
@@ -407,7 +436,7 @@ export interface VerifyResult {
   observedVersion?: Version;
   remoteSnapshot?: ContentHandle;
 }
-export interface SyncEnvelopeBase {
+export interface SyncPrepareRequest {
   protocolVersion: "1";
   hostAPIVersion: "1";
   callID: Identity;
@@ -422,6 +451,9 @@ export interface SyncEnvelopeBase {
    * @maxItems 32
    */
   capabilityReferences: Identity[];
+  phase: "prepare";
+  direction: "request";
+  payload: SyncPrepareInput;
 }
 export interface SyncResolution {
   resolutionID: Identity;
@@ -432,6 +464,49 @@ export interface SyncResolution {
   kind: "local" | "remote" | "merged" | "copy";
   effect: "none" | "local" | "remote" | "both";
   content: ContentHandle;
+}
+export interface SyncPlanContext {
+  planID: Identity;
+  operationID: Identity;
+  integrationID: Identity;
+  packageVersion: Version;
+  packageDigest: Digest;
+  artifactDigest?: Digest;
+  installationID: Identity;
+  installationEpoch: Identity;
+  installationGeneration: number;
+  accountID?: Identity;
+  bindingID: Identity;
+  targetID: Identity;
+  mappingVersion: Version;
+  remotePrecondition: SyncRemotePrecondition;
+  /**
+   * @maxItems 32
+   */
+  resources: ContentHandle[];
+  /**
+   * @maxItems 32
+   */
+  destinations: Destination[];
+}
+export interface SyncPrepareResponse {
+  protocolVersion: "1";
+  hostAPIVersion: "1";
+  callID: Identity;
+  runID: Identity;
+  operationID: Identity;
+  integrationID: Identity;
+  packageVersion: Version;
+  module: "sync";
+  deadlineEpochMilliseconds: number;
+  cancellationID: Identity;
+  /**
+   * @maxItems 32
+   */
+  capabilityReferences: Identity[];
+  phase: "prepare";
+  direction: "response";
+  payload: SyncPrepareResult;
 }
 export interface SyncComparison {
   kind: "comparison";
@@ -453,6 +528,24 @@ export interface SyncPlanProposal {
   operationID: Identity;
   integrationID: Identity;
   packageVersion: Version;
+  packageDigest: Digest;
+  artifactDigest?: Digest;
+  installationID: Identity;
+  installationEpoch: Identity;
+  installationGeneration: number;
+  accountID?: Identity;
+  bindingID: Identity;
+  targetID: Identity;
+  mappingVersion: Version;
+  remotePrecondition: SyncRemotePrecondition;
+  /**
+   * @maxItems 32
+   */
+  resources: ContentHandle[];
+  /**
+   * @maxItems 32
+   */
+  destinations: Destination[];
   analysisID: Identity;
   analysisGeneration: number;
   inputDigest: Digest;
@@ -467,10 +560,17 @@ export interface SyncPlanProposal {
    * @maxItems 32
    */
   losses: string[];
+  write?: SyncPlanWrite;
   /**
    * @maxItems 32
    */
-  children: SyncPlanChildProposal[];
+  children?: SyncPlanChildProposal[];
+}
+export interface SyncPlanWrite {
+  method: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
+  url: string;
+  body: ContentHandle;
+  precondition: SyncResolvedPrecondition;
 }
 export interface SyncPlanChildProposal {
   slotID: Identity;
@@ -486,28 +586,166 @@ export interface SyncPlanChildProposal {
   precondition: SyncPrecondition;
   parameterDigest: Digest;
 }
-export interface SyncApplyInput {
-  plan: SyncPlan;
-  child: SyncPlanChild;
+export interface SyncApplyRequest {
+  protocolVersion: "1";
+  hostAPIVersion: "1";
+  callID: Identity;
+  runID: Identity;
+  operationID: Identity;
+  integrationID: Identity;
+  packageVersion: Version;
+  module: "sync";
+  deadlineEpochMilliseconds: number;
+  cancellationID: Identity;
   /**
    * @maxItems 32
    */
-  acceptedPredecessors: SyncChildReceipt[];
+  capabilityReferences: Identity[];
+  phase: "apply";
+  direction: "request";
+  payload: SyncApplyInput;
 }
-export interface SyncChildReceipt {
+export interface SyncApplyInput {
+  plan: SyncPlan;
+  child: SyncApplyChild;
+  /**
+   * @maxItems 32
+   */
+  acceptedPredecessors: SyncConfirmedChildReceipt[];
+}
+export interface SyncPlan {
+  planID: Identity;
+  operationID: Identity;
+  integrationID: Identity;
+  packageVersion: Version;
+  packageDigest: Digest;
+  artifactDigest?: Digest;
+  installationID: Identity;
+  installationEpoch: Identity;
+  installationGeneration: number;
+  accountID?: Identity;
+  bindingID: Identity;
+  targetID: Identity;
+  mappingVersion: Version;
+  remotePrecondition: SyncRemotePrecondition;
+  /**
+   * @maxItems 32
+   */
+  resources: ContentHandle[];
+  /**
+   * @maxItems 32
+   */
+  destinations: Destination[];
+  analysisID: Identity;
+  analysisGeneration: number;
+  inputDigest: Digest;
+  comparisonDigest: Digest;
+  resolutionID: Identity;
+  resolutionDigest: Digest;
+  effect: "none" | "local" | "remote" | "both";
+  localCandidate: ContentHandle;
+  preparedContent: ContentHandle;
+  summary: string;
+  /**
+   * @maxItems 32
+   */
+  losses: string[];
+  write?: SyncPlanWrite;
+  /**
+   * @maxItems 32
+   */
+  children: SyncPlanChild[];
+}
+export interface SyncPlanChild {
+  slotID: Identity;
   childID: Identity;
-  writeBinding?: WriteBinding;
-  fact: "confirmed" | "not-written" | "unknown";
+  kind: "create-document" | "update-document" | "upload-resource" | "attach-resource" | "update-title";
+  target: SyncTarget;
+  /**
+   * @maxItems 32
+   */
+  sources: ContentHandle[];
+  body: SyncChildBody;
+  method: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
+  origin: string;
+  precondition: SyncPrecondition;
+  parameterDigest: Digest;
+}
+export interface SyncApplyChild {
+  slotID: Identity;
+  childID: Identity;
+  planDigest: Digest;
+  kind: "create-document" | "update-document" | "upload-resource" | "attach-resource" | "update-title";
+  target: SyncResolvedTarget;
+  /**
+   * @maxItems 32
+   */
+  sources: ContentHandle[];
+  body: SyncChildBody;
+  method: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
+  origin: string;
+  precondition: SyncResolvedPrecondition;
+  /**
+   * @maxItems 32
+   */
+  parentReceiptDigests: Digest[];
+}
+export interface SyncResolvedTarget {
+  kind: "fixed";
+  id: Identity;
+}
+export interface SyncConfirmedChildReceipt {
+  childID: Identity;
+  writeBinding: WriteBinding;
+  fact: "confirmed";
   remoteID?: Identity;
   writtenVersion?: Version;
-  reason?: string;
   reconciliation?: Reconciliation;
+  observationDigest?: Digest;
 }
 export interface WriteBinding {
   bindingID: Identity;
   childID: Identity;
   planDigest: Digest;
   resolvedParameterDigest: Digest;
+}
+export interface SyncApplyResponse {
+  protocolVersion: "1";
+  hostAPIVersion: "1";
+  callID: Identity;
+  runID: Identity;
+  operationID: Identity;
+  integrationID: Identity;
+  packageVersion: Version;
+  module: "sync";
+  deadlineEpochMilliseconds: number;
+  cancellationID: Identity;
+  /**
+   * @maxItems 32
+   */
+  capabilityReferences: Identity[];
+  phase: "apply";
+  direction: "response";
+  payload: SyncChildReceipt;
+}
+export interface SyncVerifyRequest {
+  protocolVersion: "1";
+  hostAPIVersion: "1";
+  callID: Identity;
+  runID: Identity;
+  operationID: Identity;
+  integrationID: Identity;
+  packageVersion: Version;
+  module: "sync";
+  deadlineEpochMilliseconds: number;
+  cancellationID: Identity;
+  /**
+   * @maxItems 32
+   */
+  capabilityReferences: Identity[];
+  phase: "verify";
+  direction: "request";
+  payload: SyncVerifyInput;
 }
 export interface SyncVerifyInput {
   plan: SyncPlan;
@@ -517,11 +755,24 @@ export interface SyncVerifyInput {
   childFacts: SyncChildFact[];
   localSave: "saved" | "failed" | "not-required";
 }
-export interface SyncChildFact {
-  childID: Identity;
-  parameterDigest: Digest;
-  writeBinding?: WriteBinding;
-  fact: "confirmed" | "not-written" | "unknown" | "not-started";
+export interface SyncVerifyResponse {
+  protocolVersion: "1";
+  hostAPIVersion: "1";
+  callID: Identity;
+  runID: Identity;
+  operationID: Identity;
+  integrationID: Identity;
+  packageVersion: Version;
+  module: "sync";
+  deadlineEpochMilliseconds: number;
+  cancellationID: Identity;
+  /**
+   * @maxItems 32
+   */
+  capabilityReferences: Identity[];
+  phase: "verify";
+  direction: "response";
+  payload: SyncVerifyResult;
 }
 export interface SyncVerifyResult {
   /**
