@@ -26,6 +26,10 @@ Node 开发工具从 `@spacetext/integration-sdk/protocol-node` 导入 `parseEnv
 
 本包不提供 UI、导航、任意路径读取、原始凭据或安装脚本。受限服务是宿主执行能力，宿主仍独立决定内容引用、阶段、账号、去向、请求用途与预算。四种模块共享阶段契约；各操作的产品语义仍由宿主约束，不从一个读取方法推导双向同步。没有真实网络或用户数据写入。
 
+## 官方 Integration 预览
+
+`official/feishu-docs`、`official/google-drive` 与 `official/google-docs` 是三个官方候选接入，分别覆盖飞书云文档双向同步、Google Drive 原生文件双向同步和 Google Docs 单向发布。它们使用宿主托管 OAuth、PKCE S256 与真实同步 helper，但都默认不安装，且真实平台写入尚未验收。详见 [docs/official-integrations.md](docs/official-integrations.md)。
+
 ## 受限宿主服务
 
 `content.readRange(reference, offset, length)` 返回字节和总长度，单块最多 32768 原始字节；`read(reference)` 分块组合字节，`readText(reference)` 严格解码 UTF-8。`save(bytesOrText, revision, { source }?)` 隐藏连续分块上传与完整提交，返回宿主生成的不可变内容引用。prepare 仅保存转换内容，verify 必须通过第三参 source 引用本阶段实际获准读取的临时响应，才能保存远端快照；宿主明确批准该请求的只读观察用途，HTTP 方法本身不能授予资格。源、prepared 和跨阶段引用不能冒充远端来源。宿主持久记录响应摘要及范围，不保存凭据或诊断。字节映射由适配器负责；来源内容不覆盖。服务协议的单内容硬上限为 1 MiB，宿主可注入更低的持久内容、暂存、累计字节与期限预算；32768 不是整篇上限。SDK 在分配前检查帧字节数与声明内容长度。
