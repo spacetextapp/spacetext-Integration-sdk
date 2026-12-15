@@ -1,0 +1,10 @@
+{
+  "name": "@spacetext/google-drive",
+  "version": "0.0.0-preview.1",
+  "private": true,
+  "type": "module",
+  "spaceIntegration": {
+    "displayName": "Google Drive",
+    "description": "Bidirectional native-file synchronization with Google Drive."
+  }
+}

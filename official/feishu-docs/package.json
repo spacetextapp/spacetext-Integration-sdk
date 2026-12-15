@@ -1,0 +1,10 @@
+{
+  "name": "@spacetext/feishu-docs",
+  "version": "0.0.0-preview.1",
+  "private": true,
+  "type": "module",
+  "spaceIntegration": {
+    "displayName": "Feishu Docs",
+    "description": "Bidirectional file synchronization with Feishu Cloud Docs."
+  }
+}
