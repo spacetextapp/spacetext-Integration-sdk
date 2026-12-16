@@ -23,7 +23,7 @@ const projects = [
   },
   {
     directory: 'official/google-drive',
-    id: 'google.driveFiles',
+    id: 'google.drive-files',
     operation: 'sync',
     origin: 'https://www.googleapis.com',
     methodScope: 'https://www.googleapis.com/auth/drive.file',
@@ -400,7 +400,7 @@ for (const project of projects) {
 test('official package IDs preserve confirmed public names', () => {
   assert.deepEqual(projects.map(project => project.id), [
     'feishu.docs',
-    'google.driveFiles',
+    'google.drive-files',
     'google.docs'
   ]);
 });

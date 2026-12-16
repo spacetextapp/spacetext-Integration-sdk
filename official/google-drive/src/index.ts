@@ -32,7 +32,7 @@ function driveIdentity(payload: Record<string, unknown>): { id?: string; version
 
 export default defineIntegration({
   declaration: {
-    id: 'google.driveFiles',
+    id: 'google.drive-files',
     mappingVersion: 'google-drive-1',
     contentTypes: ['text/plain'],
     authentication: 'host-account',
