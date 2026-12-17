@@ -162,14 +162,14 @@ function matchingHost(project) {
 function envelopeMutation(project) {
   return value => {
     value.integrationID = project.id;
-    value.packageVersion = '0.0.0-preview.1';
+    value.packageVersion = '0.0.1-preview.1';
     if (value.payload?.planContext) {
       value.payload.planContext.integrationID = project.id;
-      value.payload.planContext.packageVersion = '0.0.0-preview.1';
+      value.payload.planContext.packageVersion = '0.0.1-preview.1';
     }
     if (value.payload?.plan) {
       value.payload.plan.integrationID = project.id;
-      value.payload.plan.packageVersion = '0.0.0-preview.1';
+      value.payload.plan.packageVersion = '0.0.1-preview.1';
     }
     return value;
   };
@@ -190,7 +190,7 @@ function publishPrepareRequest(project) {
     runID: 'run-1',
     operationID: '9007199254740993123456789',
     integrationID: project.id,
-    packageVersion: '0.0.0-preview.1',
+    packageVersion: '0.0.1-preview.1',
     module: 'publish',
     deadlineEpochMilliseconds: 9007199254740991,
     cancellationID: 'cancel-1',
@@ -222,7 +222,7 @@ async function publishApplyRequest(module, project) {
     runID: 'run-1',
     operationID: '9007199254740993123456789',
     integrationID: project.id,
-    packageVersion: '0.0.0-preview.1',
+    packageVersion: '0.0.1-preview.1',
     module: 'publish',
     deadlineEpochMilliseconds: 9007199254740991,
     cancellationID: 'cancel-1',
@@ -245,7 +245,7 @@ async function publishVerifyRequest(module, project) {
     runID: 'run-1',
     operationID: '9007199254740993123456789',
     integrationID: project.id,
-    packageVersion: '0.0.0-preview.1',
+    packageVersion: '0.0.1-preview.1',
     module: 'publish',
     deadlineEpochMilliseconds: 9007199254740991,
     cancellationID: 'cancel-1',
