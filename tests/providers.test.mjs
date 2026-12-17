@@ -129,6 +129,28 @@ test('shared declaration semantics include host authentication and origin contex
   }
 });
 
+test('host platform declarations accept only bounded provider scope subsets', () => {
+  const google = {id:'google',kind:'host-platform',label:'Google',provider:'google',flow:'browser-pkce',scopes:['https://www.googleapis.com/auth/drive.file']};
+  const feishu = {id:'feishu',kind:'host-platform',label:'Feishu',provider:'feishu',flow:'device-registration',scopes:['offline_access','docx:document']};
+  const base = {authentication:'host-account',networkOrigins:['https://example.test'],account:{methods:[]}};
+  assert.doesNotThrow(()=>protocol.parseProviderDeclarations(JSON.stringify({...base,account:{methods:[google]}})));
+  assert.doesNotThrow(()=>protocol.parseProviderDeclarations(JSON.stringify({...base,account:{methods:[feishu]}})));
+  for(const method of [
+    {...google,provider:'feishu'},
+    {...google,flow:'device-registration'},
+    {...feishu,flow:'browser-pkce'},
+    {...feishu,provider:'google'},
+    {...google,scopes:['offline_access']},
+    {...feishu,scopes:['docx:document','not-allowed']},
+    {...feishu,scopes:[]},
+    {...feishu,scopes:['offline_access','offline_access']},
+    {...feishu,authorizationEndpoint:'https://example.test/auth'},
+    {...feishu,clientSecret:'secret'},
+    {...feishu,redirectURI:'https://example.test/callback'},
+    {...feishu,resolver:'data.token'},
+  ]) assert.throws(()=>protocol.parseProviderDeclarations(JSON.stringify({...base,account:{methods:[method]}})));
+});
+
 const resultSnapshotRequest={protocolVersion:'1',hostAPIVersion:'1',requestID:'q',generation:1,installationID:'install',installationGeneration:1,integrationID:'example.query',packageVersion:'1',deadlineEpochMilliseconds:100,cancellationID:'cancel',capabilityReferences:[],provider:'remote.read',payload:{targetID:'original',expectedRevision:'r1',values:[]}};
 const originalRemoteSnapshot=()=>({status:'snapshot',remoteID:'original',revision:'r1',content:{handle:'h',digest:'d',revision:'r1'}});
 test('provider serializable snapshot rejects a non-enumerable toJSON target replacement', async () => {

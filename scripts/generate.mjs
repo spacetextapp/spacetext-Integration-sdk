@@ -186,6 +186,7 @@ private func validProviderDeclarationSemantics(_ object: [String: Any]) -> Bool 
             let allowed = method["provider"] as! String == "google"
                 ? Set(["https://www.googleapis.com/auth/drive.file", "https://www.googleapis.com/auth/documents"])
                 : Set([
+                    "offline_access", "docx:document",
                     "docx:document:create", "docx:document:write_only", "docx:document:readonly",
                     "wiki:node:create", "wiki:node:read",
                     "wiki:node:retrieve", "wiki:space:retrieve", "drive:drive.metadata:readonly",

@@ -66,6 +66,7 @@ export function validateProviderDeclarations(declaration: { authentication: stri
       const allowedScopes = method.provider === 'google'
         ? ['https://www.googleapis.com/auth/documents', 'https://www.googleapis.com/auth/drive.file']
         : [
+          'offline_access', 'docx:document',
           'docx:document:create', 'docx:document:write_only', 'docx:document:readonly',
           'wiki:node:create', 'wiki:node:read', 'wiki:node:retrieve', 'wiki:space:retrieve',
           'drive:drive.metadata:readonly', 'space:document:retrieve', 'docs:document.media:upload',
