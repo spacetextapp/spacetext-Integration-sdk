@@ -17,7 +17,9 @@ const projects = [
     id: 'feishu.docs',
     operation: 'sync',
     origin: 'https://open.feishu.cn',
-    methodScope: 'docx:document:readonly',
+    provider: 'feishu',
+    flow: 'device-registration',
+    methodScope: 'docx:document:write_only',
     applyBody: { data: { document: { document_id: 'feishu-doc', revision_id: '2' } } },
     verifyBody: { data: { document: { document_id: 'feishu-doc', revision_id: '2' } } }
   },
@@ -26,6 +28,8 @@ const projects = [
     id: 'google.drive-files',
     operation: 'sync',
     origin: 'https://www.googleapis.com',
+    provider: 'google',
+    flow: 'browser-pkce',
     methodScope: 'https://www.googleapis.com/auth/drive.file',
     applyBody: { id: 'drive-file', headRevisionId: '2' },
     verifyBody: { id: 'drive-file', headRevisionId: '2' }
@@ -35,6 +39,8 @@ const projects = [
     id: 'google.docs',
     operation: 'publish',
     origin: 'https://docs.googleapis.com',
+    provider: 'google',
+    flow: 'browser-pkce',
     methodScope: 'https://www.googleapis.com/auth/documents',
     applyBody: { documentId: 'docs-doc', revisionId: '2' },
     verifyBody: { documentId: 'docs-doc', revisionId: '2' }
@@ -270,15 +276,11 @@ for (const project of projects) {
     assert.deepEqual([...integration.capabilities], [project.operation]);
     assert.equal(integration.declaration.authentication, 'host-account');
     assert.equal(integration.declaration.account.methods.length, 1);
-    assert.equal(integration.declaration.account.methods[0].clientConfiguration, 'user-application');
-    assert.equal(integration.declaration.account.methods[0].pkce, 'S256');
+    assert.equal(integration.declaration.account.methods[0].kind, 'host-platform');
+    assert.equal(integration.declaration.account.methods[0].provider, project.provider);
+    assert.equal(integration.declaration.account.methods[0].flow, project.flow);
     assert.ok(integration.declaration.account.methods[0].scopes.includes(project.methodScope));
-    for (const endpoint of [
-      integration.declaration.account.methods[0].authorizationEndpoint,
-      integration.declaration.account.methods[0].tokenEndpoint
-    ]) {
-      assert.ok(integration.declaration.networkOrigins.some(origin => new URL(endpoint).origin === origin));
-    }
+    assert.ok(integration.declaration.networkOrigins.includes(project.origin));
   });
 
   test(`${project.id} prepare is side-effect-free`, async () => {

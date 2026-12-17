@@ -42,15 +42,11 @@ export default defineIntegration({
     account: {
       methods: [{
         id: 'feishu-oauth',
-        kind: 'oauth2',
+        kind: 'host-platform',
         label: 'Feishu account',
-        authorizationEndpoint: 'https://open.feishu.cn/open-apis/authen/v1/authorize',
-        tokenEndpoint: 'https://open.feishu.cn/open-apis/authen/v2/oauth/token',
-        scopes: ['docx:document:readonly', 'docx:document'],
-        tokenRequestEncoding: 'form',
-        clientAuthentication: 'none',
-        pkce: 'S256',
-        clientConfiguration: 'user-application'
+        scopes: ['docx:document:create', 'docx:document:write_only', 'docx:document:readonly'],
+        provider: 'feishu',
+        flow: 'device-registration'
       }]
     }
   },

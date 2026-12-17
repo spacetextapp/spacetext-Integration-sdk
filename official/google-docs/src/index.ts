@@ -22,23 +22,15 @@ export default defineIntegration({
     mappingVersion: 'google-docs-publish-1',
     contentTypes: ['text/plain'],
     authentication: 'host-account',
-    networkOrigins: [
-      'https://accounts.google.com',
-      'https://oauth2.googleapis.com',
-      'https://docs.googleapis.com'
-    ],
+    networkOrigins: ['https://docs.googleapis.com'],
     account: {
       methods: [{
         id: 'google-oauth',
-        kind: 'oauth2',
+        kind: 'host-platform',
         label: 'Google account',
-        authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
-        tokenEndpoint: 'https://oauth2.googleapis.com/token',
-        scopes: ['https://www.googleapis.com/auth/documents'],
-        tokenRequestEncoding: 'form',
-        clientAuthentication: 'none',
-        pkce: 'S256',
-        clientConfiguration: 'user-application'
+        provider: 'google',
+        flow: 'browser-pkce',
+        scopes: ['https://www.googleapis.com/auth/documents']
       }]
     }
   },
