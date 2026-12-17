@@ -154,6 +154,22 @@ private func validProviderDeclarationSemantics(_ object: [String: Any]) -> Bool 
             let scopes = method["scopes"] as! [String]
             guard Set(scopes.map { Data($0.utf8) }).count == scopes.count else { return false }
         }
+        for method in methods where method["kind"] as! String == "host-platform" {
+            let allowed = method["provider"] as! String == "google"
+                ? Set(["https://www.googleapis.com/auth/drive.file", "https://www.googleapis.com/auth/documents"])
+                : Set([
+                    "docx:document:create", "docx:document:write_only", "docx:document:readonly",
+                    "wiki:node:create", "wiki:node:read",
+                    "wiki:node:retrieve", "wiki:space:retrieve", "drive:drive.metadata:readonly",
+                    "space:document:retrieve", "docs:document.media:upload",
+                    "board:whiteboard:node:create", "space:document:delete",
+                ])
+            let scopes = method["scopes"] as! [String]
+            guard method["provider"] as! String != "google" || method["flow"] as! String == "browser-pkce",
+                method["provider"] as! String != "feishu" || method["flow"] as! String == "device-registration",
+                !scopes.isEmpty, scopes.allSatisfy(allowed.contains)
+            else { return false }
+        }
     }
     return true
 }
@@ -5381,8 +5397,58 @@ private func check949(_ value: Any) -> Bool {
     return check950(value)
 }
 
+private func check966(_ value: Any) -> Bool {
+    return check6(value)
+}
+
+private func check967(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text == "host-platform"
+}
+
+private func check968(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text.unicodeScalars.count >= 1 && text.unicodeScalars.count <= 256
+}
+
+private func check969(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return ["google","feishu"].contains(text)
+}
+
+private func check970(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return ["browser-pkce","device-registration"].contains(text)
+}
+
+private func check972(_ value: Any) -> Bool {
+    guard let text = value as? String else { return false }
+    return text.unicodeScalars.count >= 1 && text.unicodeScalars.count <= 256
+}
+
+private func check971(_ value: Any) -> Bool {
+    guard let items = value as? [Any], items.count <= 32 else { return false }
+    return items.allSatisfy { check972($0) }
+}
+
+private func check965(_ value: Any) -> Bool {
+    guard let object = value as? [String: Any] else { return false }
+    guard Set(object.keys).isSubset(of: Set(["id","kind","label","provider","flow","scopes"] as [String])) else { return false }
+    guard let v2 = object["id"], check966(v2) else { return false }
+    guard let v3 = object["kind"], check967(v3) else { return false }
+    guard let v4 = object["label"], check968(v4) else { return false }
+    guard let v5 = object["provider"], check969(v5) else { return false }
+    guard let v6 = object["flow"], check970(v6) else { return false }
+    guard let v7 = object["scopes"], check971(v7) else { return false }
+    return true
+}
+
+private func check964(_ value: Any) -> Bool {
+    return check965(value)
+}
+
 private func check943(_ value: Any) -> Bool {
-    return [check944(value) ? 1 : 0, check949(value) ? 1 : 0].reduce(0, +) == 1
+    return [check944(value) ? 1 : 0, check949(value) ? 1 : 0, check964(value) ? 1 : 0].reduce(0, +) == 1
 }
 
 private func check942(_ value: Any) -> Bool {

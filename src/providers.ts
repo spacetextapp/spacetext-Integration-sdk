@@ -62,6 +62,20 @@ export function validateProviderDeclarations(declaration: { authentication: stri
       if (method.clientConfiguration === 'public-client' && (!method.clientID || method.clientAuthentication !== 'none')) throw new Error('Public client requires public identity without client secret authentication');
       if (new Set(method.scopes).size !== method.scopes.length) throw new Error('Duplicate OAuth scope');
     }
+    for (const method of methods) if (method.kind === 'host-platform') {
+      const allowedScopes = method.provider === 'google'
+        ? ['https://www.googleapis.com/auth/documents', 'https://www.googleapis.com/auth/drive.file']
+        : [
+          'docx:document:create', 'docx:document:write_only', 'docx:document:readonly',
+          'wiki:node:create', 'wiki:node:read', 'wiki:node:retrieve', 'wiki:space:retrieve',
+          'drive:drive.metadata:readonly', 'space:document:retrieve', 'docs:document.media:upload',
+          'board:whiteboard:node:create', 'space:document:delete',
+        ];
+      const expectedFlow = method.provider === 'google' ? 'browser-pkce' : 'device-registration';
+      if (method.flow !== expectedFlow) throw new Error('Invalid host platform flow');
+      if (!method.scopes.length || new Set(method.scopes).size !== method.scopes.length) throw new Error('Invalid host platform scopes');
+      if (!method.scopes.every(scope => allowedScopes.includes(scope))) throw new Error('Unknown host platform scope');
+    }
   }
 }
 export function captureProviders(input: IntegrationProviders, declaration: { id: string; packageVersion: string; authentication: string; configuration?: ConfigurationDeclaration; account?: AccountDeclaration }): { providers: Readonly<IntegrationProviders>; providerCapabilities: readonly ProviderName[] } {

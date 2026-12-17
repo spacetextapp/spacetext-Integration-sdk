@@ -486,6 +486,9 @@
               },
               {
                 "$ref": "#/$defs/OAuth2Method"
+              },
+              {
+                "$ref": "#/$defs/HostPlatformMethod"
               }
             ]
           },
@@ -599,6 +602,54 @@
         "clientAuthentication",
         "pkce",
         "clientConfiguration"
+      ],
+      "additionalProperties": false
+    },
+    "HostPlatformMethod": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Identity"
+        },
+        "kind": {
+          "const": "host-platform"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "provider": {
+          "type": "string",
+          "enum": [
+            "google",
+            "feishu"
+          ]
+        },
+        "flow": {
+          "type": "string",
+          "enum": [
+            "browser-pkce",
+            "device-registration"
+          ]
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "provider",
+        "flow",
+        "scopes"
       ],
       "additionalProperties": false
     }

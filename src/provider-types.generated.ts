@@ -301,7 +301,7 @@ export interface AccountDeclaration {
   /**
    * @maxItems 8
    */
-  methods: (BearerTokenMethod | OAuth2Method)[];
+  methods: (BearerTokenMethod | OAuth2Method | HostPlatformMethod)[];
 }
 export interface BearerTokenMethod {
   id: Identity;
@@ -324,4 +324,15 @@ export interface OAuth2Method {
   pkce: "S256";
   clientConfiguration: "public-client" | "user-application";
   clientID?: string;
+}
+export interface HostPlatformMethod {
+  id: Identity;
+  kind: "host-platform";
+  label: string;
+  provider: "google" | "feishu";
+  flow: "browser-pkce" | "device-registration";
+  /**
+   * @maxItems 32
+   */
+  scopes: string[];
 }

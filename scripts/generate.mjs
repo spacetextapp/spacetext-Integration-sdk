@@ -182,6 +182,22 @@ private func validProviderDeclarationSemantics(_ object: [String: Any]) -> Bool 
             let scopes = method["scopes"] as! [String]
             guard Set(scopes.map { Data($0.utf8) }).count == scopes.count else { return false }
         }
+        for method in methods where method["kind"] as! String == "host-platform" {
+            let allowed = method["provider"] as! String == "google"
+                ? Set(["https://www.googleapis.com/auth/drive.file", "https://www.googleapis.com/auth/documents"])
+                : Set([
+                    "docx:document:create", "docx:document:write_only", "docx:document:readonly",
+                    "wiki:node:create", "wiki:node:read",
+                    "wiki:node:retrieve", "wiki:space:retrieve", "drive:drive.metadata:readonly",
+                    "space:document:retrieve", "docs:document.media:upload",
+                    "board:whiteboard:node:create", "space:document:delete",
+                ])
+            let scopes = method["scopes"] as! [String]
+            guard method["provider"] as! String != "google" || method["flow"] as! String == "browser-pkce",
+                method["provider"] as! String != "feishu" || method["flow"] as! String == "device-registration",
+                !scopes.isEmpty, scopes.allSatisfy(allowed.contains)
+            else { return false }
+        }
     }
     return true
 }
