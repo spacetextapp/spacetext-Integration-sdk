@@ -1,3 +1,4 @@
+import { driveProviders } from './providers.js';
 import {
   defineIntegration,
   createSyncPlanProposal,
@@ -37,6 +38,9 @@ export default defineIntegration({
     contentTypes: ['text/plain'],
     authentication: 'host-account',
     networkOrigins: ['https://www.googleapis.com'],
+    configuration: {
+      fields: [{ id: 'target', role: 'location', label: 'Existing Drive file', required: true, kind: 'location' }],
+    },
     account: {
       methods: [{
         id: 'google-oauth',
@@ -46,6 +50,17 @@ export default defineIntegration({
         flow: 'browser-pkce',
         scopes: ['https://www.googleapis.com/auth/drive.file']
       }]
+    },
+  },
+  providers: {
+    configuration: {
+      async validate(request: any, ops: any) { return driveProviders.configuration.validate(request, ops); }
+    },
+    locations: {
+      async query(request: any, ops: any) { return driveProviders.locations.query(request, ops); }
+    },
+    remote: {
+      async read(request: any, ops: any) { return driveProviders.remote.read(request, ops); }
     }
   },
   modules: {

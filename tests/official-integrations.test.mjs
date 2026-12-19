@@ -397,6 +397,56 @@ for (const project of projects) {
     const missing = await module.verify(request, missingHost.bridge);
     assert.equal(missing.currentTarget, 'missing');
   });
+
+  if (project.id.startsWith('google.')) {
+    const validationRequest = value => ({
+      protocolVersion: '1',
+      hostAPIVersion: '1',
+      requestID: 'validation-request',
+      generation: 1,
+      installationID: 'installation',
+      installationGeneration: 1,
+      integrationID: project.id,
+      packageVersion: '0.0.2-preview.1',
+      provider: 'configuration.validate',
+      deadlineEpochMilliseconds: 1000,
+      cancellationID: 'validation-cancel',
+      capabilityReferences: [],
+      payload: value
+    });
+    test(`${project.id} configuration validation reads remote metadata`, async () => {
+      const host = matchingHost(project);
+      const remoteTarget = project.id === 'google.docs' ? project.verifyBody.documentId : project.verifyBody.id;
+      const request = validationRequest({ values: [{ fieldID: 'target', value: remoteTarget }] });
+      host.project.http = (frame, helpers) => helpers.http({
+        body: helpers.addContent(JSON.stringify({ id: remoteTarget }), 'sha256:validation-metadata')
+      });
+      const result = await integration.providers.configuration.validate(request, host.bridge);
+      assert.equal(result.errors.length, 0);
+      const httpCalls = host.calls.filter(call => call.service === 'http');
+      assert.equal(httpCalls.length, 1);
+      assert.equal(httpCalls[0].method, 'GET');
+      assert.equal(httpCalls[0].url, `https://www.googleapis.com/drive/v3/files/${remoteTarget}?fields=id`);
+    });
+
+    test(`${project.id} configuration validation reports actionable remote errors`, async () => {
+      const host = matchingHost(project);
+      host.project.http = () => ({
+        status: 'ok',
+        service: 'http',
+        result: 'response',
+        sendState: 'notStarted',
+        httpStatus: 403,
+        headers: []
+      });
+      const request = validationRequest({ values: [{ fieldID: 'target', value: 'forbidden-target' }] });
+      const result = await integration.providers.configuration.validate(request, host.bridge);
+      assert.equal(result.errors.length, 1);
+      assert.equal(result.errors[0].fieldID, 'target');
+      assert.equal(result.errors[0].code, 'permission-denied');
+      assert.match(result.errors[0].message, /Grant access/);
+    });
+  }
 }
 
 test('official package IDs preserve confirmed public names', () => {

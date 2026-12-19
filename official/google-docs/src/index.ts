@@ -1,3 +1,4 @@
+import { docsProviders } from './providers.js';
 import { defineIntegration } from '@spacetext/integration-sdk';
 
 const apiOrigin = 'https://docs.googleapis.com';
@@ -22,7 +23,10 @@ export default defineIntegration({
     mappingVersion: 'google-docs-publish-1',
     contentTypes: ['text/plain'],
     authentication: 'host-account',
-    networkOrigins: ['https://docs.googleapis.com'],
+    networkOrigins: ['https://docs.googleapis.com', 'https://www.googleapis.com'],
+    configuration: {
+      fields: [{ id: 'target', role: 'location', label: 'Existing Google Doc', required: true, kind: 'location' }]
+    },
     account: {
       methods: [{
         id: 'google-oauth',
@@ -30,8 +34,19 @@ export default defineIntegration({
         label: 'Google account',
         provider: 'google',
         flow: 'browser-pkce',
-        scopes: ['https://www.googleapis.com/auth/documents']
+        scopes: ['https://www.googleapis.com/auth/documents', 'https://www.googleapis.com/auth/drive.file']
       }]
+    }
+  },
+  providers: {
+    configuration: {
+      async validate(request: any, ops: any) { return docsProviders.configuration.validate(request, ops); }
+    },
+    locations: {
+      async query(request: any, ops: any) { return docsProviders.locations.query(request, ops); }
+    },
+    remote: {
+      async read(request: any, ops: any) { return docsProviders.remote.read(request, ops); }
     }
   },
   modules: {
