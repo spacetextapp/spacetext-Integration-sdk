@@ -188,13 +188,9 @@ export default defineIntegration({
         }
         const result = write.result;
 
-        if (result.sendState === 'possiblySent') {
-          return {
-            status: 'unknown' as const,
-            operationID: request.operationID,
-            reconciliation: { operationID: request.operationID, token: request.operationID }
-          };
-        }
+        // The host marks possiblySent as soon as a socket opens, including calls that later
+        // return a complete HTTP response. A finished response is the authority; possiblySent
+        // only covers timeouts and transport loss after the request may have left the machine.
         if (result.result === 'response' && (result.httpStatus === undefined || result.httpStatus < 400) && result.body) {
           await jsonBody(ops, result.body);
           const updated = await readDocument(ops, plan.targetID);
@@ -210,6 +206,13 @@ export default defineIntegration({
               reconciliation: { operationID: request.operationID, token: identity.id }
             };
           }
+          return {
+            status: 'unknown' as const,
+            operationID: request.operationID,
+            reconciliation: { operationID: request.operationID, token: request.operationID }
+          };
+        }
+        if (result.sendState === 'possiblySent') {
           return {
             status: 'unknown' as const,
             operationID: request.operationID,

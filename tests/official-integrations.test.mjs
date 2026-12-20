@@ -373,6 +373,22 @@ for (const project of projects) {
     if (project.id === 'google.docs') assert.equal(httpCalls.at(-1).method, 'POST');
   });
 
+  if (project.id === 'google.docs') {
+    test('google.docs completed response stays confirmed after the socket opens', async () => {
+      const host = matchingHost(project);
+      const original = host.project.http;
+      host.project.http = (frame, helpers) => ({
+        ...original(frame, helpers),
+        sendState: 'possiblySent'
+      });
+      const request = await publishApplyRequest(module, project);
+      const receipt = await module.apply(request, host.bridge);
+      assert.equal(receipt.status, 'confirmed');
+      assert.equal(receipt.remoteID, request.payload.plan.targetID);
+      assert.ok(receipt.writtenVersion);
+    });
+  }
+
   test(`${project.id} rejected writes do not claim success`, async () => {
     const host = matchingHost(project);
     host.project.http = project.id === 'google.docs'
