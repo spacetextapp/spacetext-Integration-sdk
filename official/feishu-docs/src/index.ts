@@ -48,7 +48,7 @@ export default defineIntegration({
         id: 'feishu-oauth',
         kind: 'host-platform',
         label: 'Feishu account',
-        scopes: ['docx:document:create', 'docx:document:write_only', 'docx:document:readonly'],
+        scopes: ['docx:document:create', 'docx:document:write_only', 'docx:document:readonly', 'drive:drive.metadata:readonly'],
         provider: 'feishu',
         flow: 'device-registration'
       }]

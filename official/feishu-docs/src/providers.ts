@@ -34,10 +34,17 @@ async function requestJSON(ops: HostServices, url: string): Promise<JSON | Unava
   await ops.checkCancelled();
   const response = await ops.http({ url, method: 'GET' });
   if (response.result !== 'response') return cancelled(response.result);
-  if (response.httpStatus !== undefined && response.httpStatus >= 400) return unavailable(response.httpStatus);
-  if (!response.body) return { status: 'unavailable', reason: 'unsupported' };
+  if (!response.body) {
+    return response.httpStatus !== undefined && response.httpStatus >= 400
+      ? unavailable(response.httpStatus)
+      : { status: 'unavailable', reason: 'unsupported' };
+  }
   const value = object(JSON.parse(await ops.content.readText(response.body)));
-  return value ?? { status: 'unavailable', reason: 'unsupported' };
+  if (!value) return { status: 'unavailable', reason: 'unsupported' };
+  if (response.httpStatus !== undefined && response.httpStatus >= 400 && typeof value.code !== 'number') {
+    return unavailable(response.httpStatus);
+  }
+  return value;
 }
 
 function query(base: string, parameters: Record<string, string>): string {
@@ -70,22 +77,32 @@ function item(value: unknown): any | undefined {
     : undefined;
 }
 
+function platformFailure(payload: JSON): string | undefined {
+  const code = typeof payload.code === 'number' ? payload.code : 0;
+  if (code === 0) return undefined;
+  if (code === 99991663 || code === 99991661 || code === 99991664) return 'authentication-required';
+  return 'permission-denied';
+}
+
 async function listDocuments(request: LocationsQueryRequest, ops: HostServices): Promise<LocationsQueryResult> {
-  const search = typeof request.payload.search === 'string' ? request.payload.search : '';
+  const search = typeof request.payload.search === 'string' ? request.payload.search.trim().toLowerCase() : '';
+  // Root listing must not send folder_token=root. This endpoint has no search parameter, so filter the returned page.
   const result = await requestJSON(ops, query(`${origin}/open-apis/drive/v1/files`, {
-    folder_token: 'root',
-    page_size: '25',
+    page_size: '50',
     order_by: 'EditedTime',
     direction: 'DESC',
-    search,
     ...(request.payload.cursor ? { page_token: String(request.payload.cursor) } : {}),
   }));
   if ((result as {status?: unknown}).status === 'unavailable') throw new Error((result as Unavailable).reason);
   const payload = result as JSON;
+  const failure = platformFailure(payload);
+  if (failure) throw new Error(failure);
   const data = object(payload.data);
   const files = Array.isArray(data?.files) ? data.files : [];
+  const items = files.map(item).filter((value): value is any => value !== undefined)
+    .filter(value => !search || String(value.name).toLowerCase().includes(search));
   return {
-    items: files.map(item).filter((value): value is any => value !== undefined),
+    items,
     ...(typeof data?.next_page_token === 'string' && data.next_page_token ? { nextCursor: data.next_page_token } : {}),
   };
 }
