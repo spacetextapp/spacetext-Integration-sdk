@@ -1,6 +1,6 @@
 # Official integration preview
 
-This directory contains the official reference packages for Feishu Docs, Google Drive files, and Google Docs publishing. They are reference implementations of the Integration SDK contract, not Space App default installations. A host must install one only after the user explicitly chooses it. All packages are at `0.0.2-preview.1`. They implement real provider queries and platform mappings, but package construction and mock-host checks do not by themselves prove real-platform acceptance.
+This directory contains the official reference packages for Feishu Docs, Google Drive files, and Google Docs publishing. They are reference implementations of the Integration SDK contract and are bundled by Space Text as built-in platform support. A host may keep its built-in set authoritative while still requiring explicit installation for third-party packages. All packages are at `0.0.2-preview.1`. They implement real provider queries and platform mappings, but package construction and mock-host checks do not by themselves prove real-platform acceptance.
 
 ## Packages and capabilities
 

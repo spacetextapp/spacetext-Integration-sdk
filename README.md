@@ -36,7 +36,7 @@ This package provides no UI, navigation, arbitrary path reading, raw credentials
 
 ## Official integration preview
 
-`official/feishu-docs`, `official/google-drive`, and `official/google-docs` are the official reference integrations at `0.0.2-preview.1`. They cover Feishu Docs two-way sync, Google Drive native-file two-way sync, and Google Docs one-way publish. They use host-managed platform authentication, PKCE S256, destination validation, location queries, remote reads, and real sync helpers. They are explicit-install packages and are never installed by default. See [docs/official-integrations.md](docs/official-integrations.md).
+`official/feishu-docs`, `official/google-drive`, and `official/google-docs` are the official reference integrations at `0.0.2-preview.1`. They cover Feishu Docs two-way sync, Google Drive native-file two-way sync, and Google Docs one-way publish. They use host-managed platform authentication, PKCE S256, destination validation, location queries, remote reads, and real sync helpers. Space Text bundles these official packages; third-party integrations remain explicit installations. See [docs/official-integrations.md](docs/official-integrations.md).
 
 ## Restricted host services
 

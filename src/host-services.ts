@@ -123,7 +123,7 @@ function validate(node: Node, value: unknown, depth = 0): boolean {
 export function validateProtocolValue(definition: string, value: unknown): boolean {
   return Object.hasOwn(definitions, definition) && validate(definitions[definition]!, value);
 }
-// 帧的字节规则不用于文档解码；文档仍保留自身 BOM 和合法 NUL。
+// Wire byte rules do not decode documents; documents keep their own BOM and legal NUL bytes.
 export function decodeWireUTF8(input: string | Uint8Array): string {
   if (typeof input === 'string') {
     inspectUTF8(input, wireLimits.maxBytes);

@@ -53,7 +53,7 @@ function swift(node) {
     else if (node.enum) tests.push(`return ${JSON.stringify(node.enum)}.contains(text)`);
     else tests.push(`return text.unicodeScalars.count >= ${node.minLength} && text.unicodeScalars.count <= ${node.maxLength}`);
   } else throw new Error(`Unsupported schema node: ${JSON.stringify(node)}`);
-  functions.push(`private func ${name}(_ value: Any) -> Bool {\n    ${tests.join('\n    ')}\n}`);
+  functions.push(`@inline(never) private func ${name}(_ value: Any) -> Bool {\n    ${tests.join('\n    ')}\n}`);
   return name;
 }
 const root = swift(schema);
@@ -125,7 +125,7 @@ private func providerHTTPSOrigin(_ endpoint: String) -> String? {
     let expression = try! NSRegularExpression(pattern: pattern)
     let text = endpoint as NSString
     guard let match = expression.firstMatch(in: endpoint, range: NSRange(location: 0, length: text.length)), match.range.length == text.length else { return nil }
-    // 与 ECMAScript 的空白集合一致，不能让行尾锚点放过尾随换行。
+    // Match the ECMAScript whitespace set; a trailing anchor must not pass a newline.
     for scalar in endpoint.unicodeScalars {
         let n = scalar.value
         if (9...13).contains(n) || n == 32 || n == 160 || n == 5760 || (8192...8202).contains(n) || n == 8232 || n == 8233 || n == 8239 || n == 8287 || n == 12288 || n == 65279 { return nil }
@@ -141,7 +141,7 @@ private func validProviderDeclarationSemantics(_ object: [String: Any]) -> Bool 
     }
     if let configuration = object["configuration"] as? [String: Any] {
         let fields = configuration["fields"] as! [[String: Any]]
-        // 标识符按原始 UTF8 比较，不能用 Swift String 的规范等价合并不同 ID。
+        // Compare identifiers as raw UTF-8; Swift canonical equivalence must not merge distinct IDs.
         let ids = fields.map { Data(($0["id"] as! String).utf8) }
         guard Set(ids).count == fields.count else { return false }
         let byID = Dictionary(uniqueKeysWithValues: zip(ids, fields))
