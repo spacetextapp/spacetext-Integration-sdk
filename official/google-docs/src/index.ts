@@ -3,6 +3,12 @@ import { defineIntegration } from '@spacetext/integration-sdk';
 
 const apiOrigin = 'https://docs.googleapis.com';
 
+type JSON = Record<string, unknown>;
+
+type DocumentRead =
+  | { kind: 'document'; value: JSON }
+  | { kind: 'unavailable'; status?: number; result: string };
+
 async function jsonBody(ops: any, reference: any): Promise<Record<string, unknown>> {
   const text = await ops.content.readText(reference);
   return JSON.parse(text) as Record<string, unknown>;
@@ -15,6 +21,85 @@ function documentIdentity(payload: Record<string, unknown>): { id?: string; vers
     ...(typeof id === 'string' ? { id } : {}),
     ...(typeof version === 'string' ? { version } : {})
   };
+}
+
+function object(value: unknown): JSON {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as JSON : {};
+}
+
+function revisionID(value: JSON): string | undefined {
+  const revision = value.revisionId;
+  return typeof revision === 'string' && revision ? revision : undefined;
+}
+
+async function readDocument(ops: any, documentID: string): Promise<DocumentRead> {
+  await ops.checkCancelled();
+  const result = await ops.http({
+    url: `${apiOrigin}/v1/documents/${encodeURIComponent(documentID)}`,
+    method: 'GET'
+  });
+  if (result.result !== 'response') {
+    return { kind: 'unavailable', result: result.result };
+  }
+  const status = result.httpStatus;
+  if (status === undefined || status >= 400 || !result.body) {
+    return { kind: 'unavailable', status, result: 'response' };
+  }
+  return { kind: 'document', value: object(await jsonBody(ops, result.body)) };
+}
+
+function documentText(value: JSON): string {
+  let output = '';
+  function visit(input: unknown): void {
+    if (!input) return;
+    if (Array.isArray(input)) {
+      input.forEach(visit);
+      return;
+    }
+    const item = object(input);
+    const textRun = object(item.textRun);
+    if (typeof textRun.content === 'string') output += textRun.content;
+    ['content', 'elements', 'paragraph', 'sectionBreak', 'table', 'tableRow', 'tableCell'].forEach(
+      name => visit(item[name])
+    );
+  }
+  visit(value.body);
+  return output;
+}
+
+async function replaceDocumentText(
+  ops: any,
+  documentID: string,
+  current: JSON,
+  text: string
+): Promise<{ kind: 'no-change'; revision?: string } | { kind: 'written'; result: any }> {
+  const revision = revisionID(current);
+  const requests: Array<Record<string, unknown>> = [];
+  const existingLength = documentText(current).length;
+  if (existingLength > 0) {
+    requests.push({
+      deleteContentRange: { range: { startIndex: 1, endIndex: 1 + existingLength } }
+    });
+  }
+  if (text.length > 0) {
+    requests.push({ insertText: { location: { index: 1 }, text } });
+  }
+  if (!requests.length) return { kind: 'no-change', revision };
+
+  const body = await ops.content.save(
+    JSON.stringify({
+      requests,
+      ...(revision ? { writeControl: { requiredRevisionId: revision } } : {})
+    }),
+    revision ?? 'conditional'
+  );
+  const result = await ops.http({
+    url: `${apiOrigin}/v1/documents/${encodeURIComponent(documentID)}:batchUpdate`,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body
+  });
+  return { kind: 'written', result };
 }
 
 export default defineIntegration({
@@ -79,16 +164,29 @@ export default defineIntegration({
         await ops.checkCancelled();
         const plan = request.payload.plan;
         const documentID = encodeURIComponent(plan.targetID);
-        const result = await ops.http({
-          url: plan.remotePrecondition.kind === 'absent'
-            ? `${apiOrigin}/v1/documents`
-            : `${apiOrigin}/v1/documents/${documentID}`,
-          method: plan.remotePrecondition.kind === 'absent' ? 'POST' : 'PATCH',
-          ...(plan.remotePrecondition.kind === 'version'
-            ? { headers: { 'If-Match': plan.remotePrecondition.version } }
-            : {}),
-          body: plan.preparedContent
-        });
+        const text = await ops.content.readText(plan.preparedContent);
+        const current = await readDocument(ops, plan.targetID);
+        if (current.kind !== 'document') {
+          return {
+            status: 'not-written' as const,
+            operationID: request.operationID,
+            reason: current.kind === 'unavailable' && current.status === 404
+              ? 'The selected Google Doc no longer exists'
+              : 'Google could not be read before the write'
+          };
+        }
+
+        const write = await replaceDocumentText(ops, plan.targetID, current.value, text);
+        if (write.kind === 'no-change') {
+          return {
+            status: 'confirmed' as const,
+            operationID: request.operationID,
+            remoteID: plan.targetID,
+            writtenVersion: write.revision ?? 'unchanged',
+            reconciliation: { operationID: request.operationID, token: plan.targetID }
+          };
+        }
+        const result = write.result;
 
         if (result.sendState === 'possiblySent') {
           return {
@@ -98,7 +196,11 @@ export default defineIntegration({
           };
         }
         if (result.result === 'response' && (result.httpStatus === undefined || result.httpStatus < 400) && result.body) {
-          const identity = documentIdentity(await jsonBody(ops, result.body));
+          await jsonBody(ops, result.body);
+          const updated = await readDocument(ops, plan.targetID);
+          const identity = updated.kind === 'document'
+            ? documentIdentity({ documentId: plan.targetID, revisionId: revisionID(updated.value) })
+            : {};
           if (identity.id && identity.version) {
             return {
               status: 'confirmed' as const,
@@ -122,23 +224,23 @@ export default defineIntegration({
       },
       async verify(request, ops) {
         await ops.checkCancelled();
-        const documentID = encodeURIComponent(request.payload.plan.targetID);
-        const result = await ops.http({
-          url: `${apiOrigin}/v1/documents/${documentID}`,
-          method: 'GET'
-        });
-        const identity = result.body && result.result === 'response'
-          ? documentIdentity(await jsonBody(ops, result.body))
-          : {};
-        const currentTarget = result.result !== 'response'
-          ? 'unknown' as const
-          : result.httpStatus === 404
-            ? 'missing' as const
-            : result.body?.digest === request.payload.plan.preparedContent.digest
+        const plan = request.payload.plan;
+        const result = await readDocument(ops, plan.targetID);
+        const currentTarget = result.kind === 'unavailable' && result.status === 404
+          ? 'missing' as const
+          : result.kind !== 'document'
+            ? 'unknown' as const
+            : documentText(result.value) === await ops.content.readText(plan.preparedContent)
               ? 'matches-plan' as const
               : 'changed' as const;
-        const snapshot = result.body && currentTarget !== 'missing' && currentTarget !== 'unknown'
-          ? await ops.content.save(JSON.stringify(identity), identity.version ?? 'unknown', { source: result.body })
+        const revision = result.kind === 'document' ? revisionID(result.value) : undefined;
+        const identity = documentIdentity({ documentId: plan.targetID, revisionId: revision });
+        const snapshot = currentTarget !== 'missing' && currentTarget !== 'unknown' && revision
+          ? await ops.content.save(
+            JSON.stringify({ id: identity.id, version: revision }),
+            revision,
+            { source: plan.preparedContent }
+          )
           : undefined;
         return {
           originalOperation: request.payload.receipt?.status ?? 'unknown',

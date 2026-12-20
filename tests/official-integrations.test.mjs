@@ -75,9 +75,9 @@ function createHost() {
   const content = new Map();
   let uploadSequence = 0;
   const host = { project: null, calls, addContent: null };
-  const addContent = (text, suppliedDigest) => {
+  const addContent = (text, suppliedDigest, suppliedHandle) => {
     const bytes = Buffer.from(text, 'utf8');
-    const handle = `content-${content.size + 1}`;
+    const handle = suppliedHandle ?? `content-${content.size + 1}`;
     const reference = { handle, digest: suppliedDigest ?? `sha256:${bytes.length}`, revision: '1' };
     content.set(handle, bytes);
     return reference;
@@ -137,6 +137,7 @@ function createHost() {
 
 function matchingHost(project) {
   const host = createHost();
+  if (project.id === 'google.docs') host.addContent('approved', 'sha256:local', 'local-1');
   host.project = { ...project };
   host.project.http = (frame, helpers) => {
     if (frame.method === 'GET' && project.id === 'feishu.docs') {
@@ -149,7 +150,7 @@ function matchingHost(project) {
       return helpers.http({ body: helpers.addContent('approved', 'sha256:local') });
     }
     if (frame.method === 'GET' && project.id === 'google.docs') {
-      return helpers.http({ body: helpers.addContent(JSON.stringify(project.verifyBody), 'sha256:local') });
+      return helpers.http({ body: helpers.addContent(JSON.stringify(googleDocument(project.verifyBody, 'approved')), 'sha256:local') });
     }
     return helpers.http({
       body: helpers.addContent(JSON.stringify(project.applyBody), 'sha256:response'),
@@ -157,6 +158,28 @@ function matchingHost(project) {
     });
   };
   return host;
+}
+
+function googleDocument(identity, text) {
+  return {
+    ...identity,
+    body: {
+      content: [{
+        paragraph: {
+          elements: [{ textRun: { content: text } }]
+        }
+      }]
+    }
+  };
+}
+
+function googleReadOr(hostResponse) {
+  return (frame, helpers) => {
+    if (frame.method === 'GET' && frame.url.includes('/v1/documents/')) {
+      return helpers.http({ body: helpers.addContent(JSON.stringify(googleDocument({ documentId: 'docs-doc', revisionId: '2' }, 'approved')), 'sha256:local') });
+    }
+    return hostResponse;
+  };
 }
 
 function envelopeMutation(project) {
@@ -309,19 +332,28 @@ for (const project of projects) {
     } else {
       assert.equal(receipt.status, 'confirmed');
     }
-    assert.equal(host.calls.filter(call => call.service === 'http').length, 1);
+    assert.equal(host.calls.filter(call => call.service === 'http').length, project.id === 'google.docs' ? 3 : 1);
   });
 
   test(`${project.id} unknown send results are reported without retry`, async () => {
     const host = matchingHost(project);
-    host.project.http = () => ({
+    host.project.http = project.id === 'google.docs'
+      ? googleReadOr({
       status: 'ok',
       service: 'http',
       result: 'failed',
       sendState: 'possiblySent',
       headers: [],
-      writeBinding: writeBinding('child-unknown')
-    });
+        writeBinding: writeBinding('child-unknown')
+      })
+      : () => ({
+        status: 'ok',
+        service: 'http',
+        result: 'failed',
+        sendState: 'possiblySent',
+        headers: [],
+        writeBinding: writeBinding('child-unknown')
+      });
     const request = project.operation === 'sync'
       ? envelopeMutation(project)(object('sync-apply-request'))
       : await publishApplyRequest(module, project);
@@ -336,18 +368,28 @@ for (const project of projects) {
     } else {
       assert.equal(receipt.status, 'unknown');
     }
-    assert.equal(host.calls.filter(call => call.service === 'http').length, 1);
+    const httpCalls = host.calls.filter(call => call.service === 'http');
+    assert.equal(httpCalls.length, project.id === 'google.docs' ? 2 : 1);
+    if (project.id === 'google.docs') assert.equal(httpCalls.at(-1).method, 'POST');
   });
 
   test(`${project.id} rejected writes do not claim success`, async () => {
     const host = matchingHost(project);
-    host.project.http = () => ({
-      status: 'ok',
-      service: 'http',
-      result: 'rejected',
-      sendState: 'notStarted',
-      headers: []
-    });
+    host.project.http = project.id === 'google.docs'
+      ? googleReadOr({
+        status: 'ok',
+        service: 'http',
+        result: 'rejected',
+        sendState: 'notStarted',
+        headers: []
+      })
+      : () => ({
+        status: 'ok',
+        service: 'http',
+        result: 'rejected',
+        sendState: 'notStarted',
+        headers: []
+      });
     const request = project.operation === 'sync'
       ? envelopeMutation(project)(object('sync-apply-request'))
       : await publishApplyRequest(module, project);
@@ -369,6 +411,11 @@ for (const project of projects) {
   test(`${project.id} verify reports changed and missing targets`, async () => {
     const host = matchingHost(project);
     host.project.http = (frame, helpers) => {
+      if (project.id === 'google.docs') {
+        return helpers.http({
+          body: helpers.addContent(JSON.stringify(googleDocument(project.verifyBody, 'changed')), 'sha256:changed')
+        });
+      }
       if (frame.method === 'GET' && frame.url.includes('/drive/v3/files/') && frame.url.includes('fields=')) {
         return helpers.http({ body: helpers.addContent(JSON.stringify(project.verifyBody), 'sha256:metadata') });
       }
