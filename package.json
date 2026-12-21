@@ -21,6 +21,7 @@
     "schema",
     "swift",
     "README.md",
+    "docs",
     "examples",
     "Package.swift",
     "cli",
