@@ -1,0 +1,59 @@
+{
+  "name": "@spacetext/integration-sdk",
+  "version": "0.0.0-preview.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./protocol-node": {
+      "types": "./dist/protocol-node.d.ts",
+      "import": "./dist/protocol-node.js"
+    }
+  },
+  "files": [
+    "dist",
+    "schema",
+    "swift",
+    "README.md",
+    "docs",
+    "examples",
+    "Package.swift",
+    "cli",
+    "templates"
+  ],
+  "scripts": {
+    "dev": "node scripts/artifact-command.mjs dev",
+    "build": "node scripts/artifact-command.mjs build",
+    "lint": "node scripts/lint.mjs && tsc --noEmit && node scripts/generate.mjs --check",
+    "test": "node --test tests/*.test.mjs && bash scripts/test-swift.sh",
+    "test:official": "node --test tests/official-integrations.test.mjs",
+    "pack": "node scripts/artifact-command.mjs pack",
+    "release-check": "node scripts/artifact-command.mjs release-check",
+    "release": "node -e \"throw new Error('Private preview: publication is disabled')\"",
+    "test-runtime": "node scripts/artifact-command.mjs test-runtime",
+    "consumer-check": "node scripts/artifact-command.mjs consumer-check",
+    "swift-check": "node scripts/artifact-command.mjs swift-check"
+  },
+  "dependencies": {
+    "@babel/parser": "7.29.19",
+    "ajv": "8.20.0",
+    "buffer-crc32": "1.0.0",
+    "esbuild": "0.28.2",
+    "pngjs": "7.0.0",
+    "typescript": "7.0.2",
+    "yazl": "3.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "json-schema-to-typescript": "16.0.0"
+  },
+  "bin": {
+    "space-integration": "./cli/index.mjs"
+  }
+}
