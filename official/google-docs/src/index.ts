@@ -48,6 +48,11 @@ async function readDocument(ops: any, documentID: string): Promise<DocumentRead>
   return { kind: 'document', value: object(await jsonBody(ops, result.body)) };
 }
 
+function deletableDocumentLength(text: string): number {
+  // The Docs API rejects deleting the required trailing newline of a segment.
+  return text.endsWith('\n') ? text.length - 1 : text.length;
+}
+
 function documentText(value: JSON): string {
   let output = '';
   function visit(input: unknown): void {
@@ -75,7 +80,7 @@ async function replaceDocumentText(
 ): Promise<{ kind: 'no-change'; revision?: string } | { kind: 'written'; result: any }> {
   const revision = revisionID(current);
   const requests: Array<Record<string, unknown>> = [];
-  const existingLength = documentText(current).length;
+  const existingLength = deletableDocumentLength(documentText(current));
   if (existingLength > 0) {
     requests.push({
       deleteContentRange: { range: { startIndex: 1, endIndex: 1 + existingLength } }
@@ -191,25 +196,32 @@ export default defineIntegration({
         // The host marks possiblySent as soon as a socket opens, including calls that later
         // return a complete HTTP response. A finished response is the authority; possiblySent
         // only covers timeouts and transport loss after the request may have left the machine.
-        if (result.result === 'response' && (result.httpStatus === undefined || result.httpStatus < 400) && result.body) {
-          await jsonBody(ops, result.body);
-          const updated = await readDocument(ops, plan.targetID);
-          const identity = updated.kind === 'document'
-            ? documentIdentity({ documentId: plan.targetID, revisionId: revisionID(updated.value) })
-            : {};
-          if (identity.id && identity.version) {
+        if (result.result === 'response') {
+          if ((result.httpStatus === undefined || result.httpStatus < 400) && result.body) {
+            await jsonBody(ops, result.body);
+            const updated = await readDocument(ops, plan.targetID);
+            const identity = updated.kind === 'document'
+              ? documentIdentity({ documentId: plan.targetID, revisionId: revisionID(updated.value) })
+              : {};
+            if (identity.id && identity.version) {
+              return {
+                status: 'confirmed' as const,
+                operationID: request.operationID,
+                remoteID: identity.id,
+                writtenVersion: identity.version,
+                reconciliation: { operationID: request.operationID, token: identity.id }
+              };
+            }
             return {
-              status: 'confirmed' as const,
+              status: 'unknown' as const,
               operationID: request.operationID,
-              remoteID: identity.id,
-              writtenVersion: identity.version,
-              reconciliation: { operationID: request.operationID, token: identity.id }
+              reconciliation: { operationID: request.operationID, token: request.operationID }
             };
           }
           return {
-            status: 'unknown' as const,
+            status: 'not-written' as const,
             operationID: request.operationID,
-            reconciliation: { operationID: request.operationID, token: request.operationID }
+            reason: 'Google Docs rejected the write'
           };
         }
         if (result.sendState === 'possiblySent') {
@@ -222,7 +234,7 @@ export default defineIntegration({
         return {
           status: 'not-written' as const,
           operationID: request.operationID,
-          reason: result.result === 'response' ? 'Google Docs rejected the write' : `Google Docs write did not start: ${result.result}`
+          reason: `Google Docs write did not start: ${result.result}`
         };
       },
       async verify(request, ops) {

@@ -387,6 +387,47 @@ for (const project of projects) {
       assert.equal(receipt.remoteID, request.payload.plan.targetID);
       assert.ok(receipt.writtenVersion);
     });
+
+    test('google.docs completed error response is not an unknown write', async () => {
+      const host = matchingHost(project);
+      host.project.http = googleReadOr({
+        status: 'ok',
+        service: 'http',
+        result: 'response',
+        sendState: 'possiblySent',
+        httpStatus: 400,
+        headers: []
+      });
+      const request = await publishApplyRequest(module, project);
+      const receipt = await module.apply(request, host.bridge);
+      assert.equal(receipt.status, 'not-written');
+    });
+
+    test('google.docs keeps the required trailing newline', async () => {
+      const host = matchingHost(project);
+      host.project.http = (frame, helpers) => {
+        if (frame.method === 'GET' && frame.url.includes('/v1/documents/')) {
+          return helpers.http({
+            body: helpers.addContent(
+              JSON.stringify(googleDocument({ documentId: 'docs-doc', revisionId: '2' }, 'approved\n')),
+              'sha256:local'
+            )
+          });
+        }
+        return helpers.http({
+          body: helpers.addContent(JSON.stringify(project.applyBody), 'sha256:response')
+        });
+      };
+      const request = await publishApplyRequest(module, project);
+      const receipt = await module.apply(request, host.bridge);
+      assert.equal(receipt.status, 'confirmed');
+      const encoded = host.calls
+        .filter(call => call.service === 'content.append')
+        .map(call => Buffer.from(call.bytes, 'base64').toString('utf8'))
+        .join('');
+      const body = JSON.parse(encoded.slice(encoded.indexOf('{')));
+      assert.equal(body.requests[0].deleteContentRange.range.endIndex, 9);
+    });
   }
 
   test(`${project.id} rejected writes do not claim success`, async () => {
