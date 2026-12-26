@@ -64,7 +64,7 @@ export async function compile(root, bundle) {
     if (!validate(input.metadata)) throw new Error('Built package metadata is invalid');
     output.set('integration.json',Buffer.from(JSON.stringify(input.metadata,null,2)+'\n'));
     return { ...input, output };
-  } finally { await rm(mirror, { recursive: true, force: true }); }
+  } finally { await rm(mirror, { recursive: true, force: true, maxRetries: 3 }); }
 }
 export async function safeOutput(root, name, directory = false) {
   const path = join(root,name);
